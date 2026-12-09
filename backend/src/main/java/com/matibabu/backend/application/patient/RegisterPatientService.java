@@ -3,8 +3,11 @@ package com.matibabu.backend.application.patient;
 import com.matibabu.backend.domain.patient.Gender;
 import com.matibabu.backend.domain.patient.Patient;
 import com.matibabu.backend.domain.patient.PatientRepository;
+import com.matibabu.backend.exception.DuplicatePhoneNumberException;
+import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+@Service
 
 public class RegisterPatientService implements RegisterPatientUseCase {
 
@@ -21,7 +24,9 @@ public class RegisterPatientService implements RegisterPatientUseCase {
             LocalDate dateOfBirth,
             Gender gender,
             String phoneNumber,
-            String address
+            String address,
+            String nationalId,
+            String birthCertificateNumber
     ) {
         if (patientRepository.existsByPhoneNumber(phoneNumber)) {
             throw new DuplicatePhoneNumberException(phoneNumber);
@@ -33,7 +38,9 @@ public class RegisterPatientService implements RegisterPatientUseCase {
                 dateOfBirth,
                 gender,
                 phoneNumber,
-                address
+                address,
+                nationalId,
+                birthCertificateNumber
         );
 
         return patientRepository.save(patient);

@@ -3,10 +3,14 @@ package com.matibabu.backend.application.patient;
 import com.matibabu.backend.domain.patient.Gender;
 import com.matibabu.backend.domain.patient.Patient;
 import com.matibabu.backend.domain.patient.PatientRepository;
+import com.matibabu.backend.exception.DuplicatePhoneNumberException;
+import com.matibabu.backend.exception.PatientNotFoundException;
+import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
+@Service
 
 public class UpdatePatientService implements UpdatePatientUseCase {
 
@@ -24,7 +28,9 @@ public class UpdatePatientService implements UpdatePatientUseCase {
             LocalDate dateOfBirth,
             Gender gender,
             String phoneNumber,
-            String address
+            String address,
+            String nationalId,
+            String birthCertificateNumber
     ) {
         Patient patient = patientRepository.findById(id)
                 .orElseThrow(() -> new PatientNotFoundException(id));
@@ -40,7 +46,9 @@ public class UpdatePatientService implements UpdatePatientUseCase {
                 dateOfBirth,
                 gender,
                 phoneNumber,
-                address
+                address,
+                nationalId,
+                birthCertificateNumber
         );
 
         return patientRepository.save(patient);

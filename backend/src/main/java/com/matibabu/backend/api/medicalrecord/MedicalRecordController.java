@@ -4,14 +4,17 @@ import com.matibabu.backend.application.medicalrecord.AddClinicalObservation;
 import com.matibabu.backend.application.medicalrecord.AddDiagnosis;
 import com.matibabu.backend.application.medicalrecord.AddTreatment;
 import com.matibabu.backend.application.medicalrecord.AddVital;
+import com.matibabu.backend.application.medicalrecord.AddAllergy;
 import com.matibabu.backend.application.medicalrecord.CreateMedicalRecordUseCase;
 import com.matibabu.backend.application.medicalrecord.GetMedicalRecordUseCase;
-import com.matibabu.backend.application.medicalrecord.MedicalRecordNotFoundException;
+import com.matibabu.backend.exception.MedicalRecordNotFoundException;
 import com.matibabu.backend.domain.medicalrecord.DiagnosisType;
 import com.matibabu.backend.domain.medicalrecord.MedicalRecord;
 import com.matibabu.backend.domain.medicalrecord.VitalType;
+import com.matibabu.backend.security.CustomUserDetails;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -26,6 +29,7 @@ public class MedicalRecordController {
     private final AddClinicalObservation addClinicalObservation;
     private final AddDiagnosis addDiagnosis;
     private final AddTreatment addTreatment;
+    private final AddAllergy addAllergy;
 
     public MedicalRecordController(
             CreateMedicalRecordUseCase createMedicalRecordUseCase,
@@ -33,7 +37,8 @@ public class MedicalRecordController {
             AddVital addVital,
             AddClinicalObservation addClinicalObservation,
             AddDiagnosis addDiagnosis,
-            AddTreatment addTreatment
+            AddTreatment addTreatment,
+            AddAllergy addAllergy
     ) {
         this.createMedicalRecordUseCase = createMedicalRecordUseCase;
         this.getMedicalRecordUseCase = getMedicalRecordUseCase;
@@ -41,6 +46,7 @@ public class MedicalRecordController {
         this.addClinicalObservation = addClinicalObservation;
         this.addDiagnosis = addDiagnosis;
         this.addTreatment = addTreatment;
+        this.addAllergy = addAllergy;
     }
 
     /*
@@ -152,11 +158,16 @@ public class MedicalRecordController {
 
     /*
      * Adds a treatment to the medical record.
+     *
+     * The prescribing clinician is taken from the authenticated
+     * session, not from the request body: who performed the
+     * treatment must not be something the client can spoof.
      */
     @PostMapping("/treatments")
     public ResponseEntity<MedicalRecordResponse> addTreatment(
             @PathVariable UUID encounterId,
-            @RequestParam String description
+            @RequestBody AddTreatmentRequest request,
+            @AuthenticationPrincipal CustomUserDetails principal
     ) {
         MedicalRecord medicalRecord =
                 getMedicalRecordUseCase
@@ -168,9 +179,43 @@ public class MedicalRecordController {
         MedicalRecord updated =
                 addTreatment.execute(
                         medicalRecord.getId(),
-                        description
+                        request.medicineId(),
+                        principal.getClinician().getId(),
+                        request.dose(),
+                        request.doseUnit(),
+                        request.route(),
+                        request.frequency(),
+                        request.durationDays(),
+                        request.notes()
                 );
 
         return ResponseEntity.ok(MedicalRecordResponse.from(updated));
     }
+    
+        /*
+        * Adds an allergy to the medical record belonging to the encounter.
+        */
+        @PostMapping("/allergies")
+        public ResponseEntity<MedicalRecordResponse> addAllergy(
+                @PathVariable UUID encounterId,
+                @RequestParam String allergen,
+                @RequestParam String reaction
+        ) {
+        MedicalRecord medicalRecord =
+                getMedicalRecordUseCase
+                        .getByEncounterId(encounterId)
+                        .orElseThrow(
+                                () -> new MedicalRecordNotFoundException(encounterId)
+                        );
+
+        MedicalRecord updated =
+                addAllergy.execute(
+                        medicalRecord.getId(),
+                        allergen,
+                        reaction
+                );
+
+        return ResponseEntity.ok(MedicalRecordResponse.from(updated));
+        }
+
 }
