@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Service
-public class ListDepartmentService implements ListDepartmentUseCase {
+public class ListDepartmentService {
 
     private final DepartmentRepository departmentRepository;
     private final FacilityRepository facilityRepository;
@@ -24,20 +24,17 @@ public class ListDepartmentService implements ListDepartmentUseCase {
         this.facilityRepository = facilityRepository;
     }
 
-    @Override
     public Department getById(UUID id) {
         return departmentRepository.findById(id)
                 .orElseThrow(() -> new DepartmentNotFoundException(id));
     }
 
-    @Override
     public List<Department> findByFacilityId(UUID facilityId) {
         ensureFacilityExists(facilityId);
 
         return departmentRepository.findByFacilityId(facilityId);
     }
 
-    @Override
     public List<Department> findAllActive(UUID facilityId) {
         ensureFacilityExists(facilityId);
 

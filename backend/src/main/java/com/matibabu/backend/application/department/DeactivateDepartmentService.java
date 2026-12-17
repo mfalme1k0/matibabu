@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.UUID;
 
 @Service
-public class DeactivateDepartmentService implements  DeactivateDepartmentUseCase{
+public class DeactivateDepartmentService {
     private final DepartmentRepository departmentRepository;
 
     public DeactivateDepartmentService(DepartmentRepository departmentRepository){
@@ -17,7 +17,6 @@ public class DeactivateDepartmentService implements  DeactivateDepartmentUseCase
 
     }
 
-    @Override
     @Transactional
     public Department deactivate(UUID Id){
         Department department = departmentRepository.findById(Id)
