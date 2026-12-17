@@ -149,6 +149,45 @@ class SecurityConfigTest {
     }
 
     @Test
+    void shouldAllowDifferentUsersToMaintainIndependentSessions() throws Exception {
+        // First clinician logs in.
+        MvcResult firstLogin = mockMvc.perform(post("/login")
+                        .with(csrf())
+                        .param("email", EMAIL)
+                        .param("password", PASSWORD))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        MockHttpSession firstSession =
+                (MockHttpSession) firstLogin.getRequest().getSession(false);
+
+        assertThat(firstSession).isNotNull();
+
+        // A different clinician logs in.
+        MvcResult secondLogin = mockMvc.perform(post("/login")
+                        .with(csrf())
+                        .param("email", "admin@matibabu.com")
+                        .param("password", PASSWORD))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        MockHttpSession secondSession =
+                (MockHttpSession) secondLogin.getRequest().getSession(false);
+
+        assertThat(secondSession).isNotNull();
+        assertThat(secondSession.getId()).isNotEqualTo(firstSession.getId());
+
+        // Both sessions should remain authenticated.
+        mockMvc.perform(get("/api/user")
+                        .session(firstSession))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/user")
+                        .session(secondSession))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     @WithMockUser(roles = "USER")
     void shouldAllowUserToAccessUserEndpoint() throws Exception {
         mockMvc.perform(get("/api/user"))
