@@ -7,7 +7,6 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
@@ -15,10 +14,10 @@ import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.session.Session;
 import org.springframework.session.SessionRepository;
+import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.web.servlet.MockMvc;
 
 import java.nio.file.Path;
 import java.util.UUID;
@@ -26,9 +25,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
@@ -40,6 +36,9 @@ class JdbcSessionPersistenceTest {
     @Autowired
     @SuppressWarnings("rawtypes")
     private SessionRepository sessionRepository;
+
+    @Autowired
+    private JdbcIndexedSessionRepository jdbcIndexedSessionRepository;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -169,5 +168,37 @@ class JdbcSessionPersistenceTest {
         );
 
         assertThat(sessionCount).isZero();
+    }
+
+    @Test
+    void shouldDeleteExpiredSessionsDuringCleanup() {
+        Session session = (Session) sessionRepository.createSession();
+        session.setAttribute("test-attribute", "test-value");
+
+        String sessionId = session.getId();
+        sessionRepository.save(session);
+
+        jdbcTemplate.update(
+                "UPDATE SPRING_SESSION SET EXPIRY_TIME = 0 WHERE SESSION_ID = ?",
+                sessionId
+        );
+
+        Integer sessionCountBeforeCleanup = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM SPRING_SESSION WHERE SESSION_ID = ?",
+                Integer.class,
+                sessionId
+        );
+
+        assertThat(sessionCountBeforeCleanup).isEqualTo(1);
+
+        jdbcIndexedSessionRepository.cleanUpExpiredSessions();
+
+        Integer sessionCountAfterCleanup = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM SPRING_SESSION WHERE SESSION_ID = ?",
+                Integer.class,
+                sessionId
+        );
+
+        assertThat(sessionCountAfterCleanup).isZero();
     }
 }
