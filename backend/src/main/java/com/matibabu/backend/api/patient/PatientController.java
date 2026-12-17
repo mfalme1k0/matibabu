@@ -1,11 +1,11 @@
 package com.matibabu.backend.api.patient;
 
-import com.matibabu.backend.application.patient.DeletePatientUseCase;
-import com.matibabu.backend.application.patient.GetPatientUseCase;
-import com.matibabu.backend.application.patient.ListPatientsUseCase;
-import com.matibabu.backend.application.patient.RegisterPatientUseCase;
-import com.matibabu.backend.application.patient.SearchPatientByPhoneNumberUseCase;
-import com.matibabu.backend.application.patient.UpdatePatientUseCase;
+import com.matibabu.backend.application.patient.DeletePatientService;
+import com.matibabu.backend.application.patient.GetPatientService;
+import com.matibabu.backend.application.patient.ListPatientsService;
+import com.matibabu.backend.application.patient.RegisterPatientService;
+import com.matibabu.backend.application.patient.SearchPatientByPhoneNumberService;
+import com.matibabu.backend.application.patient.UpdatePatientService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -20,27 +20,27 @@ import java.util.UUID;
 @RequestMapping("/api/patients")
 public class PatientController {
 
-    private final RegisterPatientUseCase registerPatientUseCase;
-    private final GetPatientUseCase getPatientUseCase;
-    private final ListPatientsUseCase listPatientsUseCase;
-    private final UpdatePatientUseCase updatePatientUseCase;
-    private final DeletePatientUseCase deletePatientUseCase;
-    private final SearchPatientByPhoneNumberUseCase searchPatientByPhoneNumberUseCase;
+    private final RegisterPatientService registerPatientService;
+    private final GetPatientService getPatientService;
+    private final ListPatientsService listPatientsService;
+    private final UpdatePatientService updatePatientService;
+    private final DeletePatientService deletePatientService;
+    private final SearchPatientByPhoneNumberService searchPatientByPhoneNumberService;
 
     public PatientController(
-            RegisterPatientUseCase registerPatientUseCase,
-            GetPatientUseCase getPatientUseCase,
-            ListPatientsUseCase listPatientsUseCase,
-            UpdatePatientUseCase updatePatientUseCase,
-            DeletePatientUseCase deletePatientUseCase,
-            SearchPatientByPhoneNumberUseCase searchPatientByPhoneNumberUseCase
+            RegisterPatientService registerPatientService,
+            GetPatientService getPatientService,
+            ListPatientsService listPatientsService,
+            UpdatePatientService updatePatientService,
+            DeletePatientService deletePatientService,
+            SearchPatientByPhoneNumberService searchPatientByPhoneNumberService
     ) {
-        this.registerPatientUseCase = registerPatientUseCase;
-        this.getPatientUseCase = getPatientUseCase;
-        this.listPatientsUseCase = listPatientsUseCase;
-        this.updatePatientUseCase = updatePatientUseCase;
-        this.deletePatientUseCase = deletePatientUseCase;
-        this.searchPatientByPhoneNumberUseCase = searchPatientByPhoneNumberUseCase;
+        this.registerPatientService = registerPatientService;
+        this.getPatientService = getPatientService;
+        this.listPatientsService = listPatientsService;
+        this.updatePatientService = updatePatientService;
+        this.deletePatientService = deletePatientService;
+        this.searchPatientByPhoneNumberService = searchPatientByPhoneNumberService;
     }
 
     @PostMapping
@@ -49,7 +49,7 @@ public class PatientController {
             @Valid @RequestBody RegisterPatientRequest request
     ) {
         return PatientResponse.from(
-                registerPatientUseCase.register(
+                registerPatientService.register(
                         request.firstName(),
                         request.lastName(),
                         request.dateOfBirth(),
@@ -65,7 +65,7 @@ public class PatientController {
     @GetMapping("/{id}")
     public PatientResponse getById(@PathVariable UUID id) {
         return PatientResponse.from(
-                getPatientUseCase.getById(id)
+                getPatientService.getById(id)
         );
     }
 
@@ -73,7 +73,7 @@ public class PatientController {
     public Page<PatientResponse> list(
             @PageableDefault(page = 0, size = 20) Pageable pageable
     ) {
-        return listPatientsUseCase.list(pageable)
+        return listPatientsService.list(pageable)
                 .map(PatientResponse::from);
     }
 
@@ -83,7 +83,7 @@ public class PatientController {
             @Valid @RequestBody UpdatePatientRequest request
     ) {
         return PatientResponse.from(
-                updatePatientUseCase.update(
+                updatePatientService.update(
                         id,
                         request.firstName(),
                         request.lastName(),
@@ -100,7 +100,7 @@ public class PatientController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID id) {
-        deletePatientUseCase.delete(id);
+        deletePatientService.delete(id);
     }
 
     @GetMapping("/search")
@@ -115,14 +115,14 @@ public class PatientController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Parameter 'phoneNumber' is required");
         }
         return PatientResponse.from(
-                searchPatientByPhoneNumberUseCase.searchByPhoneNumber(query)
+                searchPatientByPhoneNumberService.searchByPhoneNumber(query)
         );
     }
 
     @GetMapping("/phone/{phoneNumber}")
     public PatientResponse getByPhoneNumber(@PathVariable String phoneNumber) {
         return PatientResponse.from(
-                searchPatientByPhoneNumberUseCase.searchByPhoneNumber(phoneNumber)
+                searchPatientByPhoneNumberService.searchByPhoneNumber(phoneNumber)
         );
     }
 }

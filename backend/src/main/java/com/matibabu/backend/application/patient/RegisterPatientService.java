@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 @Service
 
-public class RegisterPatientService implements RegisterPatientUseCase {
+public class RegisterPatientService {
 
     private final PatientRepository patientRepository;
 
@@ -17,7 +17,6 @@ public class RegisterPatientService implements RegisterPatientUseCase {
         this.patientRepository = patientRepository;
     }
 
-    @Override
     public Patient register(
             String firstName,
             String lastName,

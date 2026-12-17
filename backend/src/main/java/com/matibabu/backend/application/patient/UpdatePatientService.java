@@ -12,7 +12,7 @@ import java.util.Optional;
 import java.util.UUID;
 @Service
 
-public class UpdatePatientService implements UpdatePatientUseCase {
+public class UpdatePatientService {
 
     private final PatientRepository patientRepository;
 
@@ -20,7 +20,6 @@ public class UpdatePatientService implements UpdatePatientUseCase {
         this.patientRepository = patientRepository;
     }
 
-    @Override
     public Patient update(
             UUID id,
             String firstName,
