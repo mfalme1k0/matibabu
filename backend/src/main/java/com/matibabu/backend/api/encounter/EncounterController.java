@@ -1,9 +1,9 @@
 package com.matibabu.backend.api.encounter;
 
-import com.matibabu.backend.application.encounter.CancelEncounterUseCase;
-import com.matibabu.backend.application.encounter.DischargeEncounterUseCase;
-import com.matibabu.backend.application.encounter.GetEncounterUseCase;
-import com.matibabu.backend.application.encounter.StartEncounterUseCase;
+import com.matibabu.backend.application.encounter.CancelEncounterService;
+import com.matibabu.backend.application.encounter.DischargeEncounterService;
+import com.matibabu.backend.application.encounter.GetEncounterService;
+import com.matibabu.backend.application.encounter.StartEncounterService;
 import com.matibabu.backend.security.CustomUserDetails;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -17,27 +17,27 @@ import java.util.UUID;
 @RequestMapping("/api/encounters")
 public class EncounterController {
 
-    private final StartEncounterUseCase startEncounterUseCase;
-    private final GetEncounterUseCase getEncounterUseCase;
-    private final DischargeEncounterUseCase dischargeEncounterUseCase;
-    private final CancelEncounterUseCase cancelEncounterUseCase;
+    private final StartEncounterService startEncounterService;
+    private final GetEncounterService getEncounterService;
+    private final DischargeEncounterService dischargeEncounterService;
+    private final CancelEncounterService cancelEncounterService;
 
     public EncounterController(
-            StartEncounterUseCase startEncounterUseCase,
-            GetEncounterUseCase getEncounterUseCase,
-            DischargeEncounterUseCase dischargeEncounterUseCase,
-            CancelEncounterUseCase cancelEncounterUseCase
+            StartEncounterService startEncounterService,
+            GetEncounterService getEncounterService,
+            DischargeEncounterService dischargeEncounterService,
+            CancelEncounterService cancelEncounterService
     ) {
-        this.startEncounterUseCase = startEncounterUseCase;
-        this.getEncounterUseCase = getEncounterUseCase;
-        this.dischargeEncounterUseCase = dischargeEncounterUseCase;
-        this.cancelEncounterUseCase = cancelEncounterUseCase;
+        this.startEncounterService = startEncounterService;
+        this.getEncounterService = getEncounterService;
+        this.dischargeEncounterService = dischargeEncounterService;
+        this.cancelEncounterService = cancelEncounterService;
     }
 
     @GetMapping("/{id}")
     public EncounterResponse getById(@PathVariable UUID id) {
         return EncounterResponse.from(
-                getEncounterUseCase.getById(id)
+                getEncounterService.getById(id)
         );
     }
 
@@ -48,7 +48,7 @@ public class EncounterController {
             @AuthenticationPrincipal CustomUserDetails principal
     ) {
         return EncounterResponse.from(
-                startEncounterUseCase.start(
+                startEncounterService.start(
                         request.patientId(),
                         principal.getClinician().getId(),
                         request.departmentId(),
@@ -60,26 +60,26 @@ public class EncounterController {
     @PostMapping("/{id}/discharge")
     public EncounterResponse discharge(@PathVariable UUID id) {
 
-        dischargeEncounterUseCase.discharge(
+        dischargeEncounterService.discharge(
                 id,
                 Instant.now()
         );
 
         return EncounterResponse.from(
-                getEncounterUseCase.getById(id)
+                getEncounterService.getById(id)
         );
     }
 
     @PostMapping("/{id}/cancel")
     public EncounterResponse cancel(@PathVariable UUID id) {
 
-        cancelEncounterUseCase.cancel(
+        cancelEncounterService.cancel(
                 id,
                 Instant.now()
         );
 
         return EncounterResponse.from(
-                getEncounterUseCase.getById(id)
+                getEncounterService.getById(id)
         );
     }
 }

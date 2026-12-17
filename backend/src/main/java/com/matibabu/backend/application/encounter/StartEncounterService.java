@@ -14,7 +14,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Service
-public class StartEncounterService implements StartEncounterUseCase {
+public class StartEncounterService {
 
     private final EncounterRepository encounterRepository;
     private final DepartmentRepository departmentRepository;
@@ -30,7 +30,6 @@ public class StartEncounterService implements StartEncounterUseCase {
         this.nodeIdentity = nodeIdentity;
     }
 
-    @Override
     public Encounter start(
             UUID patientId,
             UUID attendingClinicianId,

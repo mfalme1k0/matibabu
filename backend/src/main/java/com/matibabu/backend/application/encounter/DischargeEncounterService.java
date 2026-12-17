@@ -9,7 +9,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Service
-public class DischargeEncounterService implements DischargeEncounterUseCase {
+public class DischargeEncounterService {
 
     private final EncounterRepository encounterRepository;
 
@@ -19,7 +19,6 @@ public class DischargeEncounterService implements DischargeEncounterUseCase {
         this.encounterRepository = encounterRepository;
     }
 
-    @Override
     public void discharge(UUID encounterId, Instant now) {
 
         Encounter encounter =

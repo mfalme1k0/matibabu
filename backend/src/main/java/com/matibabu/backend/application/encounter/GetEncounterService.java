@@ -8,14 +8,13 @@ import org.springframework.stereotype.Service;
 import java.util.UUID;
 
 @Service
-public class GetEncounterService implements GetEncounterUseCase {
+public class GetEncounterService {
     private final EncounterRepository encounterRepository;
 
     public GetEncounterService(EncounterRepository encounterRepository) {
         this.encounterRepository = encounterRepository;
     }
 
-    @Override
     public Encounter getById(UUID id) {
         return encounterRepository.findById(id)
                 .orElseThrow(() -> new EncounterNotFoundException(id));
