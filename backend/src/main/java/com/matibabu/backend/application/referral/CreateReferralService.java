@@ -17,7 +17,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Service
-public class CreateReferralService implements CreateReferralUseCase {
+public class CreateReferralService {
 
     private final ReferralRepository referralRepository;
     private final EncounterRepository encounterRepository;
@@ -36,7 +36,6 @@ public class CreateReferralService implements CreateReferralUseCase {
         this.facilityRepository = facilityRepository;
     }
 
-    @Override
     public Referral create(
             UUID encounterId,
             UUID referringClinicianId,

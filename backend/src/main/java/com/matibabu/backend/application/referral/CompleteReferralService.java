@@ -10,7 +10,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Service
-public class CompleteReferralService implements CompleteReferralUseCase {
+public class CompleteReferralService {
 
     private final ReferralRepository referralRepository;
 
@@ -18,7 +18,6 @@ public class CompleteReferralService implements CompleteReferralUseCase {
         this.referralRepository = referralRepository;
     }
 
-    @Override
     @Transactional
     public Referral complete(UUID referralId, UUID resolvedBy) {
         Referral referral = referralRepository.findById(referralId)

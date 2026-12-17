@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Service
-public class GetReferralService implements GetReferralUseCase {
+public class GetReferralService {
 
     private final ReferralRepository referralRepository;
 
@@ -17,18 +17,15 @@ public class GetReferralService implements GetReferralUseCase {
         this.referralRepository = referralRepository;
     }
 
-    @Override
     public Referral getById(UUID id) {
         return referralRepository.findById(id)
                 .orElseThrow(() -> new ReferralNotFoundException(id));
     }
 
-    @Override
     public List<Referral> listByEncounter(UUID encounterId) {
         return referralRepository.findByEncounterId(encounterId);
     }
 
-    @Override
     public List<Referral> listByPatient(UUID patientId) {
         return referralRepository.findByPatientId(patientId);
     }
