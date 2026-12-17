@@ -8,6 +8,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -15,6 +16,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -30,7 +32,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(
         controllers = SecurityConfigTest.TestController.class,
-        properties = "app.cors.allowed-origins=http://localhost:3000")
+        properties = "app.cors.allowed-origins=http://localhost:3000"
+)
 @Import({
         SecurityConfig.class,
         CorsConfig.class,
@@ -53,19 +56,19 @@ class SecurityConfigTest {
     @BeforeEach
     void setUp() {
         when(userDetailsService.loadUserByUsername(EMAIL))
-                .thenReturn(User.withUsername(EMAIL)
+                .thenAnswer(invocation -> User.withUsername(EMAIL)
                         .password("{noop}" + PASSWORD)
                         .roles("USER")
                         .build());
 
         when(userDetailsService.loadUserByUsername("admin@matibabu.com"))
-                .thenReturn(User.withUsername("admin@matibabu.com")
+                .thenAnswer(invocation -> User.withUsername("admin@matibabu.com")
                         .password("{noop}" + PASSWORD)
                         .roles("ADMIN")
                         .build());
 
         when(userDetailsService.loadUserByUsername("superadmin@matibabu.com"))
-                .thenReturn(User.withUsername("superadmin@matibabu.com")
+                .thenAnswer(invocation -> User.withUsername("superadmin@matibabu.com")
                         .password("{noop}" + PASSWORD)
                         .roles("SUPER_ADMIN")
                         .build());
@@ -98,6 +101,51 @@ class SecurityConfigTest {
             throws Exception {
         mockMvc.perform(get("/private"))
                 .andExpect(status().is3xxRedirection());
+    }
+
+    @Test
+    void shouldExpirePreviousSessionWhenSameAccountLogsInAgain() throws Exception {
+        // First login
+        MvcResult firstLogin = mockMvc.perform(post("/login")
+                        .with(csrf())
+                        .param("email", EMAIL)
+                        .param("password", PASSWORD))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        MockHttpSession previousSession =
+                (MockHttpSession) firstLogin.getRequest().getSession(false);
+
+        assertThat(previousSession).isNotNull();
+
+        // Second login using the same account
+        MvcResult secondLogin = mockMvc.perform(post("/login")
+                        .with(csrf())
+                        .param("email", EMAIL)
+                        .param("password", PASSWORD))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        MockHttpSession newSession =
+                (MockHttpSession) secondLogin.getRequest().getSession(false);
+
+        assertThat(newSession).isNotNull();
+        assertThat(newSession.getId()).isNotEqualTo(previousSession.getId());
+
+        // The previous session should now be expired.
+        mockMvc.perform(get("/api/user")
+                        .session(previousSession))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.error").value("SESSION_EXPIRED"))
+                .andExpect(jsonPath("$.message").value(
+                        "Your session has expired because your account was signed in on another device. Please log in again."
+                ));
+
+        // The newly authenticated session should remain usable.
+        mockMvc.perform(get("/api/user")
+                        .session(newSession))
+                .andExpect(status().isOk());
     }
 
     @Test
