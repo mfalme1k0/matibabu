@@ -6,11 +6,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextImpl;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.session.Session;
 import org.springframework.session.SessionRepository;
@@ -18,16 +20,29 @@ import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import jakarta.servlet.http.Cookie;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.test.web.servlet.MvcResult;
+
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.file.Path;
 import java.util.UUID;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
+@AutoConfigureMockMvc
 class JdbcSessionPersistenceTest {
 
     @TempDir
@@ -42,6 +57,12 @@ class JdbcSessionPersistenceTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private UserDetailsService userDetailsService;
 
     @DynamicPropertySource
     static void configureProperties(DynamicPropertyRegistry registry) {
@@ -200,5 +221,51 @@ class JdbcSessionPersistenceTest {
         );
 
         assertThat(sessionCountAfterCleanup).isZero();
+    }
+
+    @Test
+    void shouldPersistAndRestoreAuthenticatedSessionAcrossHttpRequests() throws Exception {
+        String email = "clinician@matibabu.com";
+        String password = "test-password";
+
+        when(userDetailsService.loadUserByUsername(email))
+                .thenAnswer(invocation -> User.withUsername(email)
+                        .password("{noop}" + password)
+                        .roles("USER")
+                        .build());
+
+        // Authenticate through the actual login endpoint.
+        MvcResult loginResult = mockMvc.perform(post("/login")
+                        .with(csrf())
+                        .param("email", email)
+                        .param("password", password))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        // Obtain the session cookie issued by Spring Session.
+        Cookie sessionCookie = loginResult.getResponse().getCookie("SESSION");
+
+        assertThat(sessionCookie).isNotNull();
+
+        // Decode the session ID stored in the cookie.
+        String sessionId = new String(
+                Base64.getUrlDecoder().decode(sessionCookie.getValue()),
+                StandardCharsets.UTF_8
+        );
+
+        // Verify that the authenticated session was persisted in the database.
+        Integer sessionCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM SPRING_SESSION WHERE SESSION_ID = ?",
+                Integer.class,
+                sessionId
+        );
+
+        assertThat(sessionCount).isEqualTo(1);
+
+        // Make another request using only the session cookie.
+        // A 404 means authentication succeeded but no controller handles this path.
+        mockMvc.perform(get("/__session-authentication-check")
+                        .cookie(sessionCookie))
+                .andExpect(status().isNotFound());
     }
 }
