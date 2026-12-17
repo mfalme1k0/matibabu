@@ -44,7 +44,7 @@ public class MedicineAtcReviewController {
             @RequestBody ResolveAtcMappingRequest request,
             @AuthenticationPrincipal CustomUserDetails principal
     ) {
-        UUID reviewerId = principal.getClinician().getId();
+        UUID reviewerId = principal.getId();
 
         var medicine = switch (request.action()) {
             case CONFIRM -> {

@@ -180,7 +180,7 @@ public class MedicalRecordController {
                 addTreatment.execute(
                         medicalRecord.getId(),
                         request.medicineId(),
-                        principal.getClinician().getId(),
+                        principal.getId(),
                         request.dose(),
                         request.doseUnit(),
                         request.route(),
