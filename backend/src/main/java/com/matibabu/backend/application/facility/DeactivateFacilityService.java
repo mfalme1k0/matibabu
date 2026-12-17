@@ -9,7 +9,7 @@ import com.matibabu.backend.exception.FacilityNotFoundException;
 import java.util.UUID;
 
 @Service
-public class DeactivateFacilityService implements DeactivateFacilityUseCase {
+public class DeactivateFacilityService {
 
     private final FacilityRepository facilityRepository;
 
@@ -17,7 +17,6 @@ public class DeactivateFacilityService implements DeactivateFacilityUseCase {
         this.facilityRepository = facilityRepository;
     }
 
-    @Override
     @Transactional
     public Facility deactivate(UUID id) {
         Facility facility = facilityRepository.findById(id)
