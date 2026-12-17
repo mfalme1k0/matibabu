@@ -24,7 +24,7 @@ public class Allergy {
         this.reaction = reaction;
         this.recordedAt = Instant.now();
     }
-    
+
     public static Allergy reconstitute(
         UUID id,
         UUID medicalRecordId,

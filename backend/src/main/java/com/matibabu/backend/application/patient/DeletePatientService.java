@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 import java.util.UUID;
 @Service
 
-public class DeletePatientService implements DeletePatientUseCase {
+public class DeletePatientService {
 
     private final PatientRepository patientRepository;
 
@@ -15,7 +15,6 @@ public class DeletePatientService implements DeletePatientUseCase {
         this.patientRepository = patientRepository;
     }
 
-    @Override
     public void delete(UUID id) {
         if (!patientRepository.existsById(id)) {
             throw new PatientNotFoundException(id);

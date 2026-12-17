@@ -29,12 +29,12 @@ import static org.junit.jupiter.api.Assertions.*;
     AllergyMapperImpl.class
 })
 class MedicalRecordRepositoryAdapterTest {
-    
+
     @Autowired
     private MedicalRecordRepository medicalRecordRepository;
-    
 
-    
+
+
     @Test
     void shouldSaveAndRetrieveMedicalRecordWithAllergy() {
         // Arrange

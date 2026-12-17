@@ -11,7 +11,7 @@ import java.util.Set;
 @Service
 
 
-public class SearchPatientByPhoneNumberService implements SearchPatientByPhoneNumberUseCase {
+public class SearchPatientByPhoneNumberService {
 
     private final PatientRepository patientRepository;
 
@@ -19,7 +19,6 @@ public class SearchPatientByPhoneNumberService implements SearchPatientByPhoneNu
         this.patientRepository = patientRepository;
     }
 
-    @Override
     public Patient searchByPhoneNumber(String phoneNumber) {
         if (phoneNumber == null || phoneNumber.isBlank()) {
             throw new PatientNotFoundException("Patient not found with empty phone number");

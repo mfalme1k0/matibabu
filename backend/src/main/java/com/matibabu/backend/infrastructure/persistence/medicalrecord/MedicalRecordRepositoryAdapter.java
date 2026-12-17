@@ -57,9 +57,9 @@ public class MedicalRecordRepositoryAdapter implements MedicalRecordRepository {
             .map(allergyMapper::toEntity)
             .toList();
 
-        allergiesRepository.saveAll(allergyEntities); 
+        allergiesRepository.saveAll(allergyEntities);
 
-        return hydrate(savedEntity);  
+        return hydrate(savedEntity);
     }
 
     @Override
@@ -91,14 +91,14 @@ public class MedicalRecordRepositoryAdapter implements MedicalRecordRepository {
      */
     private MedicalRecord hydrate(MedicalRecordEntity entity) {
         MedicalRecord medicalRecord = mapper.toDomain(entity);
-         
+
         //Load treatments
         treatmentsRepository.findByMedicalRecordId(entity.getId())
             .forEach(treatmentEntity ->
                  medicalRecord.addTreatment(treatmentMapper.toDomain(treatmentEntity))
             );
 
-        
+
         //Load allergies
         allergiesRepository.findByMedicalRecordId(entity.getId())
             .forEach(allergyEntity ->

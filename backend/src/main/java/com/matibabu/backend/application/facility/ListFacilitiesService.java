@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Service
-public class ListFacilitiesService implements ListFacilitiesUseCase {
+public class ListFacilitiesService {
 
     private final FacilityRepository facilityRepository;
 
@@ -17,18 +17,15 @@ public class ListFacilitiesService implements ListFacilitiesUseCase {
         this.facilityRepository = facilityRepository;
     }
 
-    @Override
     public Facility getById(UUID id) {
         return facilityRepository.findById(id)
                 .orElseThrow(() -> new FacilityNotFoundException(id));
     }
 
-    @Override
     public List<Facility> listActive() {
         return facilityRepository.findAllActive();
     }
 
-    @Override
     public List<Facility> search(String query) {
         return facilityRepository.search(query);
     }

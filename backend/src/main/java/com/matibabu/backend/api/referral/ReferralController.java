@@ -1,9 +1,9 @@
 package com.matibabu.backend.api.referral;
 
-import com.matibabu.backend.application.referral.CancelReferralUseCase;
-import com.matibabu.backend.application.referral.CompleteReferralUseCase;
-import com.matibabu.backend.application.referral.CreateReferralUseCase;
-import com.matibabu.backend.application.referral.GetReferralUseCase;
+import com.matibabu.backend.application.referral.CancelReferralService;
+import com.matibabu.backend.application.referral.CompleteReferralService;
+import com.matibabu.backend.application.referral.CreateReferralService;
+import com.matibabu.backend.application.referral.GetReferralService;
 import com.matibabu.backend.security.CustomUserDetails;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,21 +15,21 @@ import java.util.UUID;
 @RestController
 public class ReferralController {
 
-    private final CreateReferralUseCase createReferralUseCase;
-    private final GetReferralUseCase getReferralUseCase;
-    private final CompleteReferralUseCase completeReferralUseCase;
-    private final CancelReferralUseCase cancelReferralUseCase;
+    private final CreateReferralService createReferralService;
+    private final GetReferralService getReferralService;
+    private final CompleteReferralService completeReferralService;
+    private final CancelReferralService cancelReferralService;
 
     public ReferralController(
-            CreateReferralUseCase createReferralUseCase,
-            GetReferralUseCase getReferralUseCase,
-            CompleteReferralUseCase completeReferralUseCase,
-            CancelReferralUseCase cancelReferralUseCase
+            CreateReferralService createReferralService,
+            GetReferralService getReferralService,
+            CompleteReferralService completeReferralService,
+            CancelReferralService cancelReferralService
     ) {
-        this.createReferralUseCase = createReferralUseCase;
-        this.getReferralUseCase = getReferralUseCase;
-        this.completeReferralUseCase = completeReferralUseCase;
-        this.cancelReferralUseCase = cancelReferralUseCase;
+        this.createReferralService = createReferralService;
+        this.getReferralService = getReferralService;
+        this.completeReferralService = completeReferralService;
+        this.cancelReferralService = cancelReferralService;
     }
 
 
@@ -41,7 +41,7 @@ public class ReferralController {
             @AuthenticationPrincipal CustomUserDetails principal
     ) {
         return ReferralResponse.from(
-                createReferralUseCase.create(
+                createReferralService.create(
                         encounterId,
                         principal.getClinician().getId(),
                         request.diagnosisId(),
@@ -55,19 +55,19 @@ public class ReferralController {
 
     @GetMapping("/api/referrals/{id}")
     public ReferralResponse getById(@PathVariable UUID id) {
-        return ReferralResponse.from(getReferralUseCase.getById(id));
+        return ReferralResponse.from(getReferralService.getById(id));
     }
 
     @GetMapping("/api/encounters/{encounterId}/referrals")
     public List<ReferralResponse> listByEncounter(@PathVariable UUID encounterId) {
-        return getReferralUseCase.listByEncounter(encounterId).stream()
+        return getReferralService.listByEncounter(encounterId).stream()
                 .map(ReferralResponse::from)
                 .toList();
     }
 
     @GetMapping("/api/patients/{patientId}/referrals")
     public List<ReferralResponse> listByPatient(@PathVariable UUID patientId) {
-        return getReferralUseCase.listByPatient(patientId).stream()
+        return getReferralService.listByPatient(patientId).stream()
                 .map(ReferralResponse::from)
                 .toList();
     }
@@ -79,7 +79,7 @@ public class ReferralController {
             @AuthenticationPrincipal CustomUserDetails principal
     ) {
         return ReferralResponse.from(
-                completeReferralUseCase.complete(id, principal.getClinician().getId())
+                completeReferralService.complete(id, principal.getClinician().getId())
         );
     }
 
@@ -89,7 +89,7 @@ public class ReferralController {
             @AuthenticationPrincipal CustomUserDetails principal
     ) {
         return ReferralResponse.from(
-                cancelReferralUseCase.cancel(id, principal.getClinician().getId())
+                cancelReferralService.cancel(id, principal.getClinician().getId())
         );
     }
 }

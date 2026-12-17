@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.UUID;
 @Service
-public class CancelEncounterService implements CancelEncounterUseCase {
+public class CancelEncounterService {
 
     private final EncounterRepository encounterRepository;
 
@@ -16,7 +16,6 @@ public class CancelEncounterService implements CancelEncounterUseCase {
         this.encounterRepository = encounterRepository;
     }
 
-    @Override
     // domain encounter class handles the business logic of cancelling an encounter
     public void cancel(UUID encounterId, Instant now) {
         Encounter encounter = encounterRepository.findById(encounterId)

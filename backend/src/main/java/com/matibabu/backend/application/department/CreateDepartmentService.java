@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 import java.util.UUID;
 
 @Service
-public class CreateDepartmentService implements CreateDepartmentUseCase {
+public class CreateDepartmentService {
 
     private final DepartmentRepository departmentRepository;
     private final FacilityRepository facilityRepository;
@@ -23,7 +23,6 @@ public class CreateDepartmentService implements CreateDepartmentUseCase {
         this.facilityRepository = facilityRepository;
     }
 
-    @Override
     public Department create(UUID facilityId, String code, String name) {
         if (!facilityRepository.existsById(facilityId)) {
             throw new FacilityNotFoundException(facilityId);

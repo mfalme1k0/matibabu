@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 
-public class ListPatientsService implements ListPatientsUseCase {
+public class ListPatientsService {
 
     private final PatientRepository patientRepository;
 
@@ -16,7 +16,6 @@ public class ListPatientsService implements ListPatientsUseCase {
         this.patientRepository = patientRepository;
     }
 
-    @Override
     public Page<Patient> list(Pageable pageable) {
         return patientRepository.findAll(pageable);
     }

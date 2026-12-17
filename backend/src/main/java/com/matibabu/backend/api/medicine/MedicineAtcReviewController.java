@@ -1,7 +1,7 @@
 package com.matibabu.backend.api.medicine;
 
-import com.matibabu.backend.application.medicine.ListUnresolvedAtcMappingsUseCase;
-import com.matibabu.backend.application.medicine.ResolveAtcMappingUseCase;
+import com.matibabu.backend.application.medicine.ListUnresolvedAtcMappingsService;
+import com.matibabu.backend.application.medicine.ResolveAtcMappingService;
 import com.matibabu.backend.security.CustomUserDetails;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,20 +20,20 @@ import java.util.UUID;
 @RequestMapping("/api/admin/medicines")
 public class MedicineAtcReviewController {
 
-    private final ListUnresolvedAtcMappingsUseCase listUnresolvedAtcMappingsUseCase;
-    private final ResolveAtcMappingUseCase resolveAtcMappingUseCase;
+    private final ListUnresolvedAtcMappingsService listUnresolvedAtcMappingsService;
+    private final ResolveAtcMappingService resolveAtcMappingService;
 
     public MedicineAtcReviewController(
-            ListUnresolvedAtcMappingsUseCase listUnresolvedAtcMappingsUseCase,
-            ResolveAtcMappingUseCase resolveAtcMappingUseCase
+            ListUnresolvedAtcMappingsService listUnresolvedAtcMappingsService,
+            ResolveAtcMappingService resolveAtcMappingService
     ) {
-        this.listUnresolvedAtcMappingsUseCase = listUnresolvedAtcMappingsUseCase;
-        this.resolveAtcMappingUseCase = resolveAtcMappingUseCase;
+        this.listUnresolvedAtcMappingsService = listUnresolvedAtcMappingsService;
+        this.resolveAtcMappingService = resolveAtcMappingService;
     }
 
     @GetMapping("/needs-review")
     public List<MedicineResponse> needsReview() {
-        return listUnresolvedAtcMappingsUseCase.list().stream()
+        return listUnresolvedAtcMappingsService.list().stream()
                 .map(MedicineResponse::from)
                 .toList();
     }
@@ -51,9 +51,9 @@ public class MedicineAtcReviewController {
                 if (request.atcCode() == null || request.atcCode().isBlank()) {
                     yield null;
                 }
-                yield resolveAtcMappingUseCase.confirm(id, request.atcCode(), reviewerId);
+                yield resolveAtcMappingService.confirm(id, request.atcCode(), reviewerId);
             }
-            case MARK_UNMAPPED -> resolveAtcMappingUseCase.markUnmapped(id, reviewerId);
+            case MARK_UNMAPPED -> resolveAtcMappingService.markUnmapped(id, reviewerId);
         };
 
         if (medicine == null) {

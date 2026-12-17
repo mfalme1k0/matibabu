@@ -13,7 +13,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 class AddAllergyTest {
-    
+
     @Test
     void shouldAddAllergyToExistingMedicalRecord() {
         // Arrange
@@ -51,7 +51,7 @@ class AddAllergyTest {
         verify(repository).findById(medicalRecordId);
         verify(repository).save(medicalRecord);
     }
-    
+
     @Test
     void shouldThrowExceptionWhenMedicalRecordDoesNotExist() {
         // Arrange

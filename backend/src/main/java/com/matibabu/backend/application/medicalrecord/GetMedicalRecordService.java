@@ -8,7 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Service
-public class GetMedicalRecordService implements GetMedicalRecordUseCase {
+public class GetMedicalRecordService {
 
     private final MedicalRecordRepository medicalRecordRepository;
 
@@ -18,7 +18,6 @@ public class GetMedicalRecordService implements GetMedicalRecordUseCase {
         this.medicalRecordRepository = medicalRecordRepository;
     }
 
-    @Override
     public Optional<MedicalRecord> getByEncounterId(UUID encounterId) {
 
         // Find the medical record belonging to this encounter.

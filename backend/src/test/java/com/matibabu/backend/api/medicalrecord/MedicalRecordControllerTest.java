@@ -5,8 +5,8 @@ import com.matibabu.backend.application.medicalrecord.AddClinicalObservation;
 import com.matibabu.backend.application.medicalrecord.AddDiagnosis;
 import com.matibabu.backend.application.medicalrecord.AddTreatment;
 import com.matibabu.backend.application.medicalrecord.AddVital;
-import com.matibabu.backend.application.medicalrecord.CreateMedicalRecordUseCase;
-import com.matibabu.backend.application.medicalrecord.GetMedicalRecordUseCase;
+import com.matibabu.backend.application.medicalrecord.CreateMedicalRecordService;
+import com.matibabu.backend.application.medicalrecord.GetMedicalRecordService;
 import com.matibabu.backend.domain.medicalrecord.MedicalRecord;
 import com.matibabu.backend.exception.MedicalRecordNotFoundException;
 import com.matibabu.backend.domain.medicalrecord.VitalType;
@@ -31,8 +31,8 @@ import static org.mockito.Mockito.*;
 
 
 class MedicalRecordControllerTest {
-    private CreateMedicalRecordUseCase createMedicalRecordUseCase;
-    private GetMedicalRecordUseCase getMedicalRecordUseCase;
+    private CreateMedicalRecordService createMedicalRecordService;
+    private GetMedicalRecordService getMedicalRecordService;
     private AddVital addVital;
     private AddClinicalObservation addClinicalObservation;
     private AddDiagnosis addDiagnosis;
@@ -43,8 +43,8 @@ class MedicalRecordControllerTest {
 
     @BeforeEach
     void setUp() {
-        createMedicalRecordUseCase = mock(CreateMedicalRecordUseCase.class);
-        getMedicalRecordUseCase = mock(GetMedicalRecordUseCase.class);
+        createMedicalRecordService = mock(CreateMedicalRecordService.class);
+        getMedicalRecordService = mock(GetMedicalRecordService.class);
         addVital = mock(AddVital.class);
         addClinicalObservation = mock(AddClinicalObservation.class);
         addDiagnosis = mock(AddDiagnosis.class);
@@ -52,8 +52,8 @@ class MedicalRecordControllerTest {
         addAllergy = mock(AddAllergy.class);
 
         controller = new MedicalRecordController(
-            createMedicalRecordUseCase,
-            getMedicalRecordUseCase,
+            createMedicalRecordService,
+            getMedicalRecordService,
             addVital,
             addClinicalObservation,
             addDiagnosis,
@@ -63,37 +63,37 @@ class MedicalRecordControllerTest {
     }
 
 
-    
+
     @Test
     void create() {
         UUID encounterId = UUID.randomUUID();
         MedicalRecord medicalRecord = mock(MedicalRecord.class);
 
-        when(createMedicalRecordUseCase.create(encounterId))
+        when(createMedicalRecordService.create(encounterId))
                 .thenReturn(medicalRecord);
 
         MedicalRecordResponse response = controller.create(encounterId);
 
         assertNotNull(response);
 
-        verify(createMedicalRecordUseCase).create(encounterId);
+        verify(createMedicalRecordService).create(encounterId);
     }
 
 
-    
+
     @Test
     void get() {
         UUID encounterId = UUID.randomUUID();
         MedicalRecord medicalRecord = mock(MedicalRecord.class);
 
-        when(getMedicalRecordUseCase.getByEncounterId(encounterId))
+        when(getMedicalRecordService.getByEncounterId(encounterId))
                 .thenReturn(Optional.of(medicalRecord));
 
         MedicalRecordResponse response = controller.get(encounterId);
 
         assertNotNull(response);
 
-        verify(getMedicalRecordUseCase).getByEncounterId(encounterId);
+        verify(getMedicalRecordService).getByEncounterId(encounterId);
     }
 
 
@@ -107,7 +107,7 @@ class MedicalRecordControllerTest {
 
         VitalType type = VitalType.values()[0];
 
-        when(getMedicalRecordUseCase.getByEncounterId(encounterId))
+        when(getMedicalRecordService.getByEncounterId(encounterId))
                 .thenReturn(Optional.of(medicalRecord));
         when(medicalRecord.getId()).thenReturn(medicalRecordId);
         when(addVital.execute(
@@ -126,7 +126,7 @@ class MedicalRecordControllerTest {
         );
     }
 
-    
+
     @Test
     void addAllergy() {
         UUID encounterId = UUID.randomUUID();
@@ -135,7 +135,7 @@ class MedicalRecordControllerTest {
         MedicalRecord medicalRecord = mock(MedicalRecord.class);
         MedicalRecord updatedRecord = mock(MedicalRecord.class);
 
-        when(getMedicalRecordUseCase.getByEncounterId(encounterId))
+        when(getMedicalRecordService.getByEncounterId(encounterId))
                 .thenReturn(Optional.of(medicalRecord));
 
         when(medicalRecord.getId()).thenReturn(medicalRecordId);
@@ -162,12 +162,12 @@ class MedicalRecordControllerTest {
         );
     }
 
-    
+
     @Test
     void addAllergyShouldThrowWhenMedicalRecordDoesNotExist() {
         UUID encounterId = UUID.randomUUID();
 
-        when(getMedicalRecordUseCase.getByEncounterId(encounterId))
+        when(getMedicalRecordService.getByEncounterId(encounterId))
                 .thenReturn(Optional.empty());
 
         assertThrows(
@@ -196,7 +196,7 @@ class MedicalRecordControllerTest {
         MedicalRecord medicalRecord = mock(MedicalRecord.class);
         MedicalRecord updatedRecord = mock(MedicalRecord.class);
 
-        when(getMedicalRecordUseCase.getByEncounterId(encounterId))
+        when(getMedicalRecordService.getByEncounterId(encounterId))
                 .thenReturn(Optional.of(medicalRecord));
         when(medicalRecord.getId()).thenReturn(medicalRecordId);
         when(addClinicalObservation.execute(
@@ -225,7 +225,7 @@ class MedicalRecordControllerTest {
 
         DiagnosisType type = DiagnosisType.values()[0];
 
-        when(getMedicalRecordUseCase.getByEncounterId(encounterId))
+        when(getMedicalRecordService.getByEncounterId(encounterId))
                 .thenReturn(Optional.of(medicalRecord));
         when(medicalRecord.getId()).thenReturn(medicalRecordId);
         when(addDiagnosis.execute(
@@ -267,7 +267,7 @@ class MedicalRecordControllerTest {
                 "After meals"
         );
 
-        when(getMedicalRecordUseCase.getByEncounterId(encounterId))
+        when(getMedicalRecordService.getByEncounterId(encounterId))
                 .thenReturn(Optional.of(record));
         when(record.getId()).thenReturn(medicalRecordId);
         when(principal.getClinician()).thenReturn(clinician);
@@ -303,5 +303,5 @@ class MedicalRecordControllerTest {
         );
     }
 
-    
+
 }

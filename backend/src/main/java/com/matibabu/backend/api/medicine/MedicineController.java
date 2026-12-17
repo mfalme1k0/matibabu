@@ -1,7 +1,7 @@
 package com.matibabu.backend.api.medicine;
 
-import com.matibabu.backend.application.medicine.GetMedicineUseCase;
-import com.matibabu.backend.application.medicine.ListMedicinesUseCase;
+import com.matibabu.backend.application.medicine.GetMedicineService;
+import com.matibabu.backend.application.medicine.ListMedicinesService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,28 +15,28 @@ import java.util.UUID;
 @RequestMapping("/api/medicines")
 public class MedicineController {
 
-    private final ListMedicinesUseCase listMedicinesUseCase;
-    private final GetMedicineUseCase getMedicineUseCase;
+    private final ListMedicinesService listMedicinesService;
+    private final GetMedicineService getMedicineService;
 
     public MedicineController(
-            ListMedicinesUseCase listMedicinesUseCase,
-            GetMedicineUseCase getMedicineUseCase
+            ListMedicinesService listMedicinesService,
+            GetMedicineService getMedicineService
     ) {
-        this.listMedicinesUseCase = listMedicinesUseCase;
-        this.getMedicineUseCase = getMedicineUseCase;
+        this.listMedicinesService = listMedicinesService;
+        this.getMedicineService = getMedicineService;
     }
 
     @GetMapping
     public List<MedicineResponse> search(
             @RequestParam(required = false) String query
     ) {
-        return listMedicinesUseCase.search(query).stream()
+        return listMedicinesService.search(query).stream()
                 .map(MedicineResponse::from)
                 .toList();
     }
 
     @GetMapping("/{id}")
     public MedicineResponse getById(@PathVariable UUID id) {
-        return MedicineResponse.from(getMedicineUseCase.getById(id));
+        return MedicineResponse.from(getMedicineService.getById(id));
     }
 }

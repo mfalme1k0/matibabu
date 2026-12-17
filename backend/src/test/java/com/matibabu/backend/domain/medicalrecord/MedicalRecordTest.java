@@ -297,7 +297,7 @@ class MedicalRecordTest {
         );
     }
 
-    
+
         @Test
         void shouldAddAllergy() {
         MedicalRecord medicalRecord =
