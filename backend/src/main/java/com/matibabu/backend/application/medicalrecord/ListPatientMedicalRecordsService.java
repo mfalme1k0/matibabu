@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Service
-public class ListPatientMedicalRecordsService implements ListPatientMedicalRecordsUseCase {
+public class ListPatientMedicalRecordsService {
 
     private final MedicalRecordRepository medicalRecordRepository;
 
@@ -16,7 +16,6 @@ public class ListPatientMedicalRecordsService implements ListPatientMedicalRecor
         this.medicalRecordRepository = medicalRecordRepository;
     }
 
-    @Override
     public List<MedicalRecord> list(UUID patientId) {
         return medicalRecordRepository.findByPatientId(patientId);
     }

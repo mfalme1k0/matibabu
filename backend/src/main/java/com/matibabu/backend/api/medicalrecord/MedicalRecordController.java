@@ -4,8 +4,8 @@ import com.matibabu.backend.application.medicalrecord.AddClinicalObservation;
 import com.matibabu.backend.application.medicalrecord.AddDiagnosis;
 import com.matibabu.backend.application.medicalrecord.AddTreatment;
 import com.matibabu.backend.application.medicalrecord.AddVital;
-import com.matibabu.backend.application.medicalrecord.CreateMedicalRecordUseCase;
-import com.matibabu.backend.application.medicalrecord.GetMedicalRecordUseCase;
+import com.matibabu.backend.application.medicalrecord.CreateMedicalRecordService;
+import com.matibabu.backend.application.medicalrecord.GetMedicalRecordService;
 import com.matibabu.backend.exception.MedicalRecordNotFoundException;
 import com.matibabu.backend.domain.medicalrecord.DiagnosisType;
 import com.matibabu.backend.domain.medicalrecord.MedicalRecord;
@@ -22,23 +22,23 @@ import java.util.UUID;
 @RequestMapping("/api/encounters/{encounterId}/medical-record")
 public class MedicalRecordController {
 
-    private final CreateMedicalRecordUseCase createMedicalRecordUseCase;
-    private final GetMedicalRecordUseCase getMedicalRecordUseCase;
+    private final CreateMedicalRecordService createMedicalRecordService;
+    private final GetMedicalRecordService getMedicalRecordService;
     private final AddVital addVital;
     private final AddClinicalObservation addClinicalObservation;
     private final AddDiagnosis addDiagnosis;
     private final AddTreatment addTreatment;
 
     public MedicalRecordController(
-            CreateMedicalRecordUseCase createMedicalRecordUseCase,
-            GetMedicalRecordUseCase getMedicalRecordUseCase,
+            CreateMedicalRecordService createMedicalRecordService,
+            GetMedicalRecordService getMedicalRecordService,
             AddVital addVital,
             AddClinicalObservation addClinicalObservation,
             AddDiagnosis addDiagnosis,
             AddTreatment addTreatment
     ) {
-        this.createMedicalRecordUseCase = createMedicalRecordUseCase;
-        this.getMedicalRecordUseCase = getMedicalRecordUseCase;
+        this.createMedicalRecordService = createMedicalRecordService;
+        this.getMedicalRecordService = getMedicalRecordService;
         this.addVital = addVital;
         this.addClinicalObservation = addClinicalObservation;
         this.addDiagnosis = addDiagnosis;
@@ -54,7 +54,7 @@ public class MedicalRecordController {
             @PathVariable UUID encounterId
     ) {
         MedicalRecord medicalRecord =
-                createMedicalRecordUseCase.create(encounterId);
+                createMedicalRecordService.create(encounterId);
 
         return MedicalRecordResponse.from(medicalRecord);
     }
@@ -66,7 +66,7 @@ public class MedicalRecordController {
     public MedicalRecordResponse get(
             @PathVariable UUID encounterId
     ) {
-        return getMedicalRecordUseCase
+        return getMedicalRecordService
                 .getByEncounterId(encounterId)
                 .map(MedicalRecordResponse::from)
                 .orElseThrow(
@@ -85,7 +85,7 @@ public class MedicalRecordController {
             @RequestParam String unit
     ) {
         MedicalRecord medicalRecord =
-                getMedicalRecordUseCase
+                getMedicalRecordService
                         .getByEncounterId(encounterId)
                         .orElseThrow(
                                 () -> new MedicalRecordNotFoundException(encounterId)
@@ -111,7 +111,7 @@ public class MedicalRecordController {
             @RequestParam String description
     ) {
         MedicalRecord medicalRecord =
-                getMedicalRecordUseCase
+                getMedicalRecordService
                         .getByEncounterId(encounterId)
                         .orElseThrow(
                                 () -> new MedicalRecordNotFoundException(encounterId)
@@ -136,7 +136,7 @@ public class MedicalRecordController {
             @RequestParam DiagnosisType type
     ) {
         MedicalRecord medicalRecord =
-                getMedicalRecordUseCase
+                getMedicalRecordService
                         .getByEncounterId(encounterId)
                         .orElseThrow(
                                 () -> new MedicalRecordNotFoundException(encounterId)
@@ -166,7 +166,7 @@ public class MedicalRecordController {
             @AuthenticationPrincipal CustomUserDetails principal
     ) {
         MedicalRecord medicalRecord =
-                getMedicalRecordUseCase
+                getMedicalRecordService
                         .getByEncounterId(encounterId)
                         .orElseThrow(
                                 () -> new MedicalRecordNotFoundException(encounterId)

@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 import java.util.UUID;
 
 @Service
-public class CreateMedicalRecordService implements CreateMedicalRecordUseCase {
+public class CreateMedicalRecordService {
 
     private final MedicalRecordRepository medicalRecordRepository;
     private final EncounterRepository encounterRepository;
@@ -23,7 +23,6 @@ public class CreateMedicalRecordService implements CreateMedicalRecordUseCase {
         this.encounterRepository = encounterRepository;
     }
 
-    @Override
     public MedicalRecord create(UUID encounterId) {
 
         /*
