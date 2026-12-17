@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 @Service
-public class ListUnresolvedAtcMappingsService implements ListUnresolvedAtcMappingsUseCase {
+public class ListUnresolvedAtcMappingsService {
 
     private final MedicineRepository medicineRepository;
 
@@ -16,7 +16,6 @@ public class ListUnresolvedAtcMappingsService implements ListUnresolvedAtcMappin
         this.medicineRepository = medicineRepository;
     }
 
-    @Override
     public List<Medicine> list() {
         return medicineRepository.findByAtcMappingStatusIn(
                 List.of(AtcMappingStatus.AUTO_MATCHED, AtcMappingStatus.NEEDS_REVIEW)

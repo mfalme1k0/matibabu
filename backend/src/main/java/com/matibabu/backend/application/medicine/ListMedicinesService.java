@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 @Service
-public class ListMedicinesService implements ListMedicinesUseCase {
+public class ListMedicinesService {
 
     private final MedicineRepository medicineRepository;
 
@@ -15,7 +15,6 @@ public class ListMedicinesService implements ListMedicinesUseCase {
         this.medicineRepository = medicineRepository;
     }
 
-    @Override
     public List<Medicine> search(String query) {
         if (query == null || query.isBlank()) {
             return medicineRepository.findAllActive();

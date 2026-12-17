@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import java.util.UUID;
 
 @Service
-public class GetMedicineService implements GetMedicineUseCase {
+public class GetMedicineService {
 
     private final MedicineRepository medicineRepository;
 
@@ -16,7 +16,6 @@ public class GetMedicineService implements GetMedicineUseCase {
         this.medicineRepository = medicineRepository;
     }
 
-    @Override
     public Medicine getById(UUID id) {
         return medicineRepository.findById(id)
                 .orElseThrow(() -> new MedicineNotFoundException(id));

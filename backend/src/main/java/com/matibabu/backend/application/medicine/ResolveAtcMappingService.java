@@ -10,7 +10,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Service
-public class ResolveAtcMappingService implements ResolveAtcMappingUseCase {
+public class ResolveAtcMappingService {
 
     private final MedicineRepository medicineRepository;
 
@@ -18,7 +18,6 @@ public class ResolveAtcMappingService implements ResolveAtcMappingUseCase {
         this.medicineRepository = medicineRepository;
     }
 
-    @Override
     @Transactional
     public Medicine confirm(UUID medicineId, String atcCode, UUID reviewedBy) {
         Medicine medicine = medicineRepository.findById(medicineId)
@@ -29,7 +28,6 @@ public class ResolveAtcMappingService implements ResolveAtcMappingUseCase {
         return medicine;
     }
 
-    @Override
     @Transactional
     public Medicine markUnmapped(UUID medicineId, UUID reviewedBy) {
         Medicine medicine = medicineRepository.findById(medicineId)
