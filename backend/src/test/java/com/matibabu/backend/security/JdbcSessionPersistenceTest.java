@@ -30,6 +30,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.file.Path;
@@ -267,5 +268,64 @@ class JdbcSessionPersistenceTest {
         mockMvc.perform(get("/__session-authentication-check")
                         .cookie(sessionCookie))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldDeletePersistedSessionWhenUserLogsOut() throws Exception {
+        String email = "clinician@matibabu.com";
+        String password = "test-password";
+
+        when(userDetailsService.loadUserByUsername(email))
+                .thenAnswer(invocation -> User.withUsername(email)
+                        .password("{noop}" + password)
+                        .roles("USER")
+                        .build());
+
+        // Log in.
+        MvcResult loginResult = mockMvc.perform(post("/login")
+                        .with(csrf())
+                        .param("email", email)
+                        .param("password", password))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        Cookie sessionCookie = loginResult.getResponse().getCookie("SESSION");
+
+        assertThat(sessionCookie).isNotNull();
+
+        String sessionId = new String(
+                Base64.getUrlDecoder().decode(sessionCookie.getValue()),
+                StandardCharsets.UTF_8
+        );
+
+        // Confirm that the session was persisted.
+        Integer sessionCountBeforeLogout = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM SPRING_SESSION WHERE SESSION_ID = ?",
+                Integer.class,
+                sessionId
+        );
+
+        assertThat(sessionCountBeforeLogout).isEqualTo(1);
+
+        // Log out using the authenticated session.
+        mockMvc.perform(post("/logout")
+                        .cookie(sessionCookie)
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection());
+
+        // Confirm that the session was deleted from the database.
+        Integer sessionCountAfterLogout = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM SPRING_SESSION WHERE SESSION_ID = ?",
+                Integer.class,
+                sessionId
+        );
+
+        assertThat(sessionCountAfterLogout).isZero();
+
+        // The old session must no longer authenticate requests.
+        mockMvc.perform(get("/api/user")
+                        .cookie(sessionCookie))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
     }
 }
