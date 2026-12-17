@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -75,6 +76,21 @@ class SecurityConfigTest {
             throws Exception {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void shouldChangeSessionIdAfterSuccessfulAuthentication() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        String originalSessionId = session.getId();
+
+        mockMvc.perform(post("/login")
+                        .session(session)
+                        .with(csrf())
+                        .param("email", EMAIL)
+                        .param("password", PASSWORD))
+                .andExpect(status().isOk());
+
+        assertThat(session.getId()).isNotEqualTo(originalSessionId);
     }
 
     @Test
