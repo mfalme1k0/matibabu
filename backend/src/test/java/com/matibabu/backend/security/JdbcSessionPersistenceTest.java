@@ -32,6 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import java.nio.file.Path;
 import java.util.UUID;
@@ -271,6 +272,65 @@ class JdbcSessionPersistenceTest {
     }
 
     @Test
+    void shouldRejectHttpRequestsUsingExpiredJdbcSession() throws Exception {
+        String email = "expired-session@matibabu.com";
+        String password = "test-password";
+
+        when(userDetailsService.loadUserByUsername(email))
+                .thenAnswer(invocation -> User.withUsername(email)
+                        .password("{noop}" + password)
+                        .roles("USER")
+                        .build());
+
+        // Authenticate and obtain the persistent session cookie.
+        MvcResult loginResult = mockMvc.perform(post("/login")
+                        .with(csrf())
+                        .param("email", email)
+                        .param("password", password))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        Cookie sessionCookie = loginResult.getResponse().getCookie("SESSION");
+
+        assertThat(sessionCookie).isNotNull();
+
+        String sessionId = new String(
+                Base64.getUrlDecoder().decode(sessionCookie.getValue()),
+                StandardCharsets.UTF_8
+        );
+
+        // Confirm that the authenticated session exists.
+        Integer sessionCountBeforeExpiration = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM SPRING_SESSION WHERE SESSION_ID = ?",
+                Integer.class,
+                sessionId
+        );
+
+        assertThat(sessionCountBeforeExpiration).isEqualTo(1);
+
+        // Simulate expiration.
+        jdbcTemplate.update(
+                "UPDATE SPRING_SESSION SET LAST_ACCESS_TIME = 0 WHERE SESSION_ID = ?",
+                sessionId
+        );
+
+        // The expired session must not authenticate another HTTP request.
+        mockMvc.perform(get("/__session-authentication-check")
+                        .cookie(sessionCookie))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
+
+        // Spring Session should remove the expired database record.
+        Integer sessionCountAfterRequest = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM SPRING_SESSION WHERE SESSION_ID = ?",
+                Integer.class,
+                sessionId
+        );
+
+        assertThat(sessionCountAfterRequest).isZero();
+    }
+
+    @Test
     void shouldDeletePersistedSessionWhenUserLogsOut() throws Exception {
         String email = "clinician@matibabu.com";
         String password = "test-password";
@@ -360,5 +420,111 @@ class JdbcSessionPersistenceTest {
         );
 
         assertThat(sessionCountAfterLogin).isEqualTo(sessionCountBeforeLogin);
+    }
+
+    @Test
+    void shouldExpirePreviousJdbcSessionWhenSameAccountLogsInAgain() throws Exception {
+        String email = "jdbc-concurrency@matibabu.com";
+        String password = "test-password";
+
+        when(userDetailsService.loadUserByUsername(email))
+                .thenAnswer(invocation -> User.withUsername(email)
+                        .password("{noop}" + password)
+                        .roles("USER")
+                        .build());
+
+        MvcResult firstLogin = mockMvc.perform(post("/login")
+                        .with(csrf())
+                        .param("email", email)
+                        .param("password", password))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        Cookie previousSessionCookie =
+                firstLogin.getResponse().getCookie("SESSION");
+
+        assertThat(previousSessionCookie).isNotNull();
+
+        MvcResult secondLogin = mockMvc.perform(post("/login")
+                        .with(csrf())
+                        .param("email", email)
+                        .param("password", password))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        Cookie newSessionCookie =
+                secondLogin.getResponse().getCookie("SESSION");
+
+        assertThat(newSessionCookie).isNotNull();
+        assertThat(newSessionCookie.getValue())
+                .isNotEqualTo(previousSessionCookie.getValue());
+
+        // The previous JDBC-backed session must no longer authenticate requests.
+        mockMvc.perform(get("/__session-authentication-check")
+                        .cookie(previousSessionCookie))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("SESSION_EXPIRED"));
+
+        // The new session must remain authenticated.
+        mockMvc.perform(get("/__session-authentication-check")
+                        .cookie(newSessionCookie))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldAllowDifferentUsersToMaintainIndependentJdbcSessions()
+            throws Exception {
+
+        String firstEmail = "jdbc-user-one@matibabu.com";
+        String secondEmail = "jdbc-user-two@matibabu.com";
+        String password = "test-password";
+
+        when(userDetailsService.loadUserByUsername(firstEmail))
+                .thenAnswer(invocation -> User.withUsername(firstEmail)
+                        .password("{noop}" + password)
+                        .roles("USER")
+                        .build());
+
+        when(userDetailsService.loadUserByUsername(secondEmail))
+                .thenAnswer(invocation -> User.withUsername(secondEmail)
+                        .password("{noop}" + password)
+                        .roles("USER")
+                        .build());
+
+        MvcResult firstLogin = mockMvc.perform(post("/login")
+                        .with(csrf())
+                        .param("email", firstEmail)
+                        .param("password", password))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        Cookie firstSessionCookie =
+                firstLogin.getResponse().getCookie("SESSION");
+
+        assertThat(firstSessionCookie).isNotNull();
+
+        MvcResult secondLogin = mockMvc.perform(post("/login")
+                        .with(csrf())
+                        .param("email", secondEmail)
+                        .param("password", password))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        Cookie secondSessionCookie =
+                secondLogin.getResponse().getCookie("SESSION");
+
+        assertThat(secondSessionCookie).isNotNull();
+
+        assertThat(secondSessionCookie.getValue())
+                .isNotEqualTo(firstSessionCookie.getValue());
+
+        // Neither user's login should invalidate the other user's session.
+        mockMvc.perform(get("/__session-authentication-check")
+                        .cookie(firstSessionCookie))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/__session-authentication-check")
+                        .cookie(secondSessionCookie))
+                .andExpect(status().isNotFound());
     }
 }
