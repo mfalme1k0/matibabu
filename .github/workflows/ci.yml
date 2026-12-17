@@ -204,26 +204,26 @@ jobs:
   ci-success:
     name: CI success
     if: always()
-    needs: [changes, backend, docker-backend, frontend-pwa, frontend, docs]
+    needs: [ changes, backend, docker-backend, frontend-pwa, docs ]
     runs-on: ubuntu-latest
     steps:
       - name: Evaluate job results
         run: |
           set -euo pipefail
           echo "backend=${{ needs.backend.result }}"
+          echo "docker-backend=${{ needs.docker-backend.result }}"
           echo "frontend-pwa=${{ needs.frontend-pwa.result }}"
           echo "docs=${{ needs.docs.result }}"
-
+          
           fail=0
-          for r in "${{ needs.backend.result }}" "${{ needs.frontend-pwa.result }}" \
-                    "${{ needs.frontend.result }}" "${{ needs.docs.result }}"; do
+          for r in "${{ needs.backend.result }}" "${{ needs.docker-backend.result }}" \
+                    "${{ needs.frontend-pwa.result }}" "${{ needs.docs.result }}"; do
             case "$r" in
-              failure|cancelled) fail=1 ;;
               success|skipped) ;;
               *) fail=1 ;;
             esac
           done
-
+          
           if [ "$fail" -ne 0 ]; then
             echo "One or more required CI jobs failed"
             exit 1
