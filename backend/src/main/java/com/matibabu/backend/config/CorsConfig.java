@@ -12,7 +12,6 @@ import java.util.List;
 @Configuration
 public class CorsConfig {
 
-
     private static final List<String> CORS_PATHS = List.of(
             "/api/**",
             "/auth/**",
