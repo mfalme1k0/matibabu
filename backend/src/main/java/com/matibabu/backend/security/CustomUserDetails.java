@@ -1,4 +1,3 @@
-
 package com.matibabu.backend.security;
 
 import com.matibabu.backend.security.entity.Clinician;
