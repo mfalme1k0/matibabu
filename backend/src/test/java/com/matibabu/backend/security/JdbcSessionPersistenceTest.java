@@ -328,4 +328,37 @@ class JdbcSessionPersistenceTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login"));
     }
+
+    @Test
+    void shouldNotPersistAuthenticatedSessionAfterFailedLogin() throws Exception {
+        String email = "clinician@matibabu.com";
+        String password = "test-password";
+
+        when(userDetailsService.loadUserByUsername(email))
+                .thenAnswer(invocation -> User.withUsername(email)
+                        .password("{noop}" + password)
+                        .roles("USER")
+                        .build());
+
+        Integer sessionCountBeforeLogin = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM SPRING_SESSION WHERE PRINCIPAL_NAME = ?",
+                Integer.class,
+                email
+        );
+
+        // Attempt login with an incorrect password.
+        mockMvc.perform(post("/login")
+                        .with(csrf())
+                        .param("email", email)
+                        .param("password", "wrong-password"))
+                .andExpect(status().isUnauthorized());
+
+        Integer sessionCountAfterLogin = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM SPRING_SESSION WHERE PRINCIPAL_NAME = ?",
+                Integer.class,
+                email
+        );
+
+        assertThat(sessionCountAfterLogin).isEqualTo(sessionCountBeforeLogin);
+    }
 }
