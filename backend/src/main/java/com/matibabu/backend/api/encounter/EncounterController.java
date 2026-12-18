@@ -50,7 +50,7 @@ public class EncounterController {
         return EncounterResponse.from(
                 startEncounterService.start(
                         request.patientId(),
-                        principal.getClinician().getId(),
+                        principal.getId(),
                         request.departmentId(),
                         Instant.now()
                 )

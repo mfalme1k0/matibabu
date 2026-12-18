@@ -43,7 +43,7 @@ public class ReferralController {
         return ReferralResponse.from(
                 createReferralService.create(
                         encounterId,
-                        principal.getClinician().getId(),
+                        principal.getId(),
                         request.diagnosisId(),
                         request.reason(),
                         request.urgency(),
@@ -79,7 +79,7 @@ public class ReferralController {
             @AuthenticationPrincipal CustomUserDetails principal
     ) {
         return ReferralResponse.from(
-                completeReferralService.complete(id, principal.getClinician().getId())
+                completeReferralService.complete(id, principal.getId())
         );
     }
 
@@ -89,7 +89,7 @@ public class ReferralController {
             @AuthenticationPrincipal CustomUserDetails principal
     ) {
         return ReferralResponse.from(
-                cancelReferralService.cancel(id, principal.getClinician().getId())
+                cancelReferralService.cancel(id, principal.getId())
         );
     }
 }

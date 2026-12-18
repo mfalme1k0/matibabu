@@ -254,7 +254,6 @@ class MedicalRecordControllerTest {
 
         MedicalRecord record = mock(MedicalRecord.class);
         MedicalRecord updatedRecord = mock(MedicalRecord.class);
-        Clinician clinician = mock(Clinician.class);
         CustomUserDetails principal = mock(CustomUserDetails.class);
 
         AddTreatmentRequest request = new AddTreatmentRequest(
@@ -270,8 +269,7 @@ class MedicalRecordControllerTest {
         when(getMedicalRecordService.getByEncounterId(encounterId))
                 .thenReturn(Optional.of(record));
         when(record.getId()).thenReturn(medicalRecordId);
-        when(principal.getClinician()).thenReturn(clinician);
-        when(clinician.getId()).thenReturn(clinicianId);
+        when(principal.getId()).thenReturn(clinicianId);
         when(addTreatment.execute(
                 medicalRecordId,
                 medicineId,
@@ -302,6 +300,4 @@ class MedicalRecordControllerTest {
                 "After meals"
         );
     }
-
-
 }

@@ -1,41 +1,61 @@
 package com.matibabu.backend.security;
 
 import com.matibabu.backend.security.entity.Clinician;
-import org.jspecify.annotations.Nullable;
+import com.matibabu.backend.security.entity.Role;
+import org.springframework.security.core.CredentialsContainer;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
-public class CustomUserDetails implements UserDetails {
+// Provides the clinician's authentication details without retaining the JPA entity.
+// Implements CredentialsContainer to allow Spring Security to erase the password after successful authentication.
+public class CustomUserDetails implements UserDetails, CredentialsContainer {
 
-    private final Clinician clinician;
+    private static final long serialVersionUID = 1L;
 
+    private final UUID id;
+    private final String email;
+    private final Role role;
+
+    // Excluded from session serialization and cleared after authentication.
+    private transient String password;
+
+    // Creates the security principal from a persisted clinician.
     public CustomUserDetails(Clinician clinician) {
-        this.clinician = clinician;
+        this.id = clinician.getId();
+        this.email = clinician.getEmail();
+        this.role = clinician.getRole();
+        this.password = clinician.getPassword();
     }
 
+    public UUID getId() {
+        return id;
+    }
+
+    // Returns the clinician's granted role as a Spring Security authority.
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        String authority = "ROLE_" + clinician.getRole().name();
-
+        String authority = "ROLE_" + role.name();
         return List.of(new SimpleGrantedAuthority(authority));
     }
 
-    // Spring Security calls this the "username", but in this app is the email.
     @Override
     public String getUsername() {
-        return clinician.getEmail();
+        return email;
     }
 
     @Override
-    public @Nullable String getPassword() {
-        return clinician.getPassword();
+    public String getPassword() {
+        return password;
     }
 
-    public Clinician getClinician() {
-        return clinician;
+    // Clears authentication credentials after they are no longer needed.
+    @Override
+    public void eraseCredentials() {
+        password = null;
     }
 }

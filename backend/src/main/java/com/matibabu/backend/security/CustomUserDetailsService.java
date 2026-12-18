@@ -1,6 +1,5 @@
 package com.matibabu.backend.security;
 
-import com.matibabu.backend.exception.UserNotFoundException;
 import com.matibabu.backend.security.entity.Clinician;
 import com.matibabu.backend.security.repository.ClinicianRepository;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -20,9 +19,12 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     @Override
     @Transactional(readOnly = true)
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+    public UserDetails loadUserByUsername(String username)
+            throws UsernameNotFoundException {
+
         Clinician clinician = clinicianRepository.findByEmail(username)
-                .orElseThrow(() -> new UserNotFoundException("Clinician not found"));
+                .orElseThrow(() ->
+                        new UsernameNotFoundException("Clinician not found"));
 
         return new CustomUserDetails(clinician);
     }

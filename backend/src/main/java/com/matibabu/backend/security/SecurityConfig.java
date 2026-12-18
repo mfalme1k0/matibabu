@@ -83,7 +83,21 @@ public class SecurityConfig {
                         .deleteCookies("JSESSIONID")
                 )
                 .sessionManagement(session -> session
-                        .maximumSessions(1));
+                        .maximumSessions(1)
+                        .maxSessionsPreventsLogin(false)
+                        .expiredSessionStrategy(event -> {
+                            HttpServletResponse response = event.getResponse();
+
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType("application/json");
+                            response.getWriter().write("""
+                                {
+                                    "error": "SESSION_EXPIRED",
+                                    "message": "Your session has expired because your account was signed in on another device. Please log in again."
+                                }
+                                """);
+                        })
+                );
 
         return http.build();
     }
