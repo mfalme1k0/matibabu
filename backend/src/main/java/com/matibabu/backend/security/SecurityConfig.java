@@ -95,7 +95,8 @@ public class SecurityConfig {
                                     "error": "SESSION_EXPIRED",
                                     "message": "Your session has expired because your account was signed in on another device. Please log in again."
                                 }
-                                """);
+                                """
+                            );
                         })
                 );
 
