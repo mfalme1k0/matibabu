@@ -8,19 +8,20 @@ import com.matibabu.backend.domain.encounter.EncounterRepository;
 import com.matibabu.backend.exception.DepartmentFacilityMismatchException;
 import com.matibabu.backend.exception.DepartmentNotActiveException;
 import com.matibabu.backend.exception.DepartmentNotFoundException;
+import com.matibabu.backend.exception.EncounterNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.UUID;
 
 @Service
-public class StartEncounterService {
+public class EncounterService {
 
     private final EncounterRepository encounterRepository;
     private final DepartmentRepository departmentRepository;
     private final NodeIdentity nodeIdentity;
 
-    public StartEncounterService(
+    public EncounterService(
             EncounterRepository encounterRepository,
             DepartmentRepository departmentRepository,
             NodeIdentity nodeIdentity
@@ -58,5 +59,24 @@ public class StartEncounterService {
         );
 
         return encounterRepository.save(encounter);
+    }
+
+    public Encounter getById(UUID id) {
+        return encounterRepository.findById(id)
+                .orElseThrow(() -> new EncounterNotFoundException(id));
+    }
+
+    // The domain controls whether the encounter can be discharged.
+    public void discharge(UUID encounterId, Instant now) {
+        Encounter encounter = getById(encounterId);
+        encounter.discharge(now);
+        encounterRepository.save(encounter);
+    }
+
+    // The domain Encounter class handles the business logic of cancelling.
+    public void cancel(UUID encounterId, Instant now) {
+        Encounter encounter = getById(encounterId);
+        encounter.cancel(now);
+        encounterRepository.save(encounter);
     }
 }
