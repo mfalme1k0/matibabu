@@ -11,20 +11,23 @@ import com.matibabu.backend.domain.referral.ReferralUrgency;
 import com.matibabu.backend.exception.EncounterNotFoundException;
 import com.matibabu.backend.exception.FacilityNotFoundException;
 import com.matibabu.backend.exception.InvalidDiagnosisReferenceException;
+import com.matibabu.backend.exception.ReferralNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Service
-public class CreateReferralService {
+public class ReferralService {
 
     private final ReferralRepository referralRepository;
     private final EncounterRepository encounterRepository;
     private final MedicalRecordRepository medicalRecordRepository;
     private final FacilityRepository facilityRepository;
 
-    public CreateReferralService(
+    public ReferralService(
             ReferralRepository referralRepository,
             EncounterRepository encounterRepository,
             MedicalRecordRepository medicalRecordRepository,
@@ -52,15 +55,7 @@ public class CreateReferralService {
                 .orElseThrow(() -> new FacilityNotFoundException(receivingFacilityId));
 
         if (diagnosisId != null) {
-            MedicalRecord medicalRecord = medicalRecordRepository.findByEncounterId(encounterId)
-                    .orElseThrow(() -> new InvalidDiagnosisReferenceException(diagnosisId, encounterId));
-
-            boolean diagnosisBelongsToEncounter = medicalRecord.getDiagnoses().stream()
-                    .anyMatch(diagnosis -> diagnosis.getId().equals(diagnosisId));
-
-            if (!diagnosisBelongsToEncounter) {
-                throw new InvalidDiagnosisReferenceException(diagnosisId, encounterId);
-            }
+            ensureDiagnosisBelongsToEncounter(diagnosisId, encounterId);
         }
 
         Referral referral = Referral.create(
@@ -76,5 +71,44 @@ public class CreateReferralService {
         );
 
         return referralRepository.save(referral);
+    }
+
+    public Referral getById(UUID id) {
+        return referralRepository.findById(id)
+                .orElseThrow(() -> new ReferralNotFoundException(id));
+    }
+
+    public List<Referral> listByEncounter(UUID encounterId) {
+        return referralRepository.findByEncounterId(encounterId);
+    }
+
+    public List<Referral> listByPatient(UUID patientId) {
+        return referralRepository.findByPatientId(patientId);
+    }
+
+    @Transactional
+    public Referral complete(UUID referralId, UUID resolvedBy) {
+        Referral referral = getById(referralId);
+        referral.complete(resolvedBy, Instant.now());
+        return referralRepository.save(referral);
+    }
+
+    @Transactional
+    public Referral cancel(UUID referralId, UUID resolvedBy) {
+        Referral referral = getById(referralId);
+        referral.cancel(resolvedBy, Instant.now());
+        return referralRepository.save(referral);
+    }
+
+    private void ensureDiagnosisBelongsToEncounter(UUID diagnosisId, UUID encounterId) {
+        MedicalRecord medicalRecord = medicalRecordRepository.findByEncounterId(encounterId)
+                .orElseThrow(() -> new InvalidDiagnosisReferenceException(diagnosisId, encounterId));
+
+        boolean belongs = medicalRecord.getDiagnoses().stream()
+                .anyMatch(diagnosis -> diagnosis.getId().equals(diagnosisId));
+
+        if (!belongs) {
+            throw new InvalidDiagnosisReferenceException(diagnosisId, encounterId);
+        }
     }
 }
