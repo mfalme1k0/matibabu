@@ -1,16 +1,10 @@
 package com.matibabu.backend.api.medicalrecord;
 
-import com.matibabu.backend.application.medicalrecord.AddAllergy;
-import com.matibabu.backend.application.medicalrecord.AddClinicalObservation;
-import com.matibabu.backend.application.medicalrecord.AddDiagnosis;
-import com.matibabu.backend.application.medicalrecord.AddTreatment;
-import com.matibabu.backend.application.medicalrecord.AddVital;
-import com.matibabu.backend.application.medicalrecord.CreateMedicalRecordService;
-import com.matibabu.backend.application.medicalrecord.GetMedicalRecordService;
-import com.matibabu.backend.exception.MedicalRecordNotFoundException;
+import com.matibabu.backend.application.medicalrecord.MedicalRecordService;
 import com.matibabu.backend.domain.medicalrecord.DiagnosisType;
 import com.matibabu.backend.domain.medicalrecord.MedicalRecord;
 import com.matibabu.backend.domain.medicalrecord.VitalType;
+import com.matibabu.backend.exception.MedicalRecordNotFoundException;
 import com.matibabu.backend.security.CustomUserDetails;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,64 +17,25 @@ import java.util.UUID;
 @RequestMapping("/api/encounters/{encounterId}/medical-record")
 public class MedicalRecordController {
 
-    private final CreateMedicalRecordService createMedicalRecordService;
-    private final GetMedicalRecordService getMedicalRecordService;
-    private final AddVital addVital;
-    private final AddClinicalObservation addClinicalObservation;
-    private final AddDiagnosis addDiagnosis;
-    private final AddTreatment addTreatment;
-    private final AddAllergy addAllergy;
+    private final MedicalRecordService medicalRecordService;
 
-    public MedicalRecordController(
-            CreateMedicalRecordService createMedicalRecordService,
-            GetMedicalRecordService getMedicalRecordService,
-            AddVital addVital,
-            AddClinicalObservation addClinicalObservation,
-            AddDiagnosis addDiagnosis,
-            AddTreatment addTreatment,
-            AddAllergy addAllergy
-    ) {
-        this.createMedicalRecordService = createMedicalRecordService;
-        this.getMedicalRecordService = getMedicalRecordService;
-        this.addVital = addVital;
-        this.addClinicalObservation = addClinicalObservation;
-        this.addDiagnosis = addDiagnosis;
-        this.addTreatment = addTreatment;
-        this.addAllergy = addAllergy;
+    public MedicalRecordController(MedicalRecordService medicalRecordService) {
+        this.medicalRecordService = medicalRecordService;
     }
 
-    /*
-     * Creates a medical record for an existing encounter.
-     */
+    // Creates a medical record for an existing encounter.
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public MedicalRecordResponse create(
-            @PathVariable UUID encounterId
-    ) {
-        MedicalRecord medicalRecord =
-                createMedicalRecordService.create(encounterId);
-
-        return MedicalRecordResponse.from(medicalRecord);
+    public MedicalRecordResponse create(@PathVariable UUID encounterId) {
+        return MedicalRecordResponse.from(medicalRecordService.create(encounterId));
     }
 
-    /*
-     * Retrieves the medical record belonging to an encounter.
-     */
+    // Retrieves the medical record belonging to an encounter.
     @GetMapping
-    public MedicalRecordResponse get(
-            @PathVariable UUID encounterId
-    ) {
-        return getMedicalRecordService
-                .getByEncounterId(encounterId)
-                .map(MedicalRecordResponse::from)
-                .orElseThrow(
-                        () -> new MedicalRecordNotFoundException(encounterId)
-                );
+    public MedicalRecordResponse get(@PathVariable UUID encounterId) {
+        return MedicalRecordResponse.from(findRecord(encounterId));
     }
 
-    /*
-     * Adds a vital to the medical record belonging to the encounter.
-     */
     @PostMapping("/vitals")
     public ResponseEntity<MedicalRecordResponse> addVital(
             @PathVariable UUID encounterId,
@@ -88,77 +43,30 @@ public class MedicalRecordController {
             @RequestParam String value,
             @RequestParam String unit
     ) {
-        MedicalRecord medicalRecord =
-                getMedicalRecordService
-                        .getByEncounterId(encounterId)
-                        .orElseThrow(
-                                () -> new MedicalRecordNotFoundException(encounterId)
-                        );
-
-        MedicalRecord updated =
-                addVital.execute(
-                        medicalRecord.getId(),
-                        type,
-                        value,
-                        unit
-                );
-
-        return ResponseEntity.ok(MedicalRecordResponse.from(updated));
+        UUID recordId = findRecord(encounterId).getId();
+        return ok(medicalRecordService.addVital(recordId, type, value, unit));
     }
 
-    /*
-     * Adds a clinical observation to the medical record.
-     */
     @PostMapping("/observations")
     public ResponseEntity<MedicalRecordResponse> addObservation(
             @PathVariable UUID encounterId,
             @RequestParam String description
     ) {
-        MedicalRecord medicalRecord =
-                getMedicalRecordService
-                        .getByEncounterId(encounterId)
-                        .orElseThrow(
-                                () -> new MedicalRecordNotFoundException(encounterId)
-                        );
-
-        MedicalRecord updated =
-                addClinicalObservation.execute(
-                        medicalRecord.getId(),
-                        description
-                );
-
-        return ResponseEntity.ok(MedicalRecordResponse.from(updated));
+        UUID recordId = findRecord(encounterId).getId();
+        return ok(medicalRecordService.addClinicalObservation(recordId, description));
     }
 
-    /*
-     * Adds a diagnosis to the medical record.
-     */
     @PostMapping("/diagnoses")
     public ResponseEntity<MedicalRecordResponse> addDiagnosis(
             @PathVariable UUID encounterId,
             @RequestParam String description,
             @RequestParam DiagnosisType type
     ) {
-        MedicalRecord medicalRecord =
-                getMedicalRecordService
-                        .getByEncounterId(encounterId)
-                        .orElseThrow(
-                                () -> new MedicalRecordNotFoundException(encounterId)
-                        );
-
-        MedicalRecord updated =
-                addDiagnosis.execute(
-                        medicalRecord.getId(),
-                        description,
-                        type
-                );
-
-        return ResponseEntity.ok(MedicalRecordResponse.from(updated));
+        UUID recordId = findRecord(encounterId).getId();
+        return ok(medicalRecordService.addDiagnosis(recordId, description, type));
     }
 
     /*
-     * Adds a treatment to the medical record.
-     *
      * The prescribing clinician is taken from the authenticated
      * session, not from the request body: who performed the
      * treatment must not be something the client can spoof.
@@ -169,53 +77,37 @@ public class MedicalRecordController {
             @RequestBody AddTreatmentRequest request,
             @AuthenticationPrincipal CustomUserDetails principal
     ) {
-        MedicalRecord medicalRecord =
-                getMedicalRecordService
-                        .getByEncounterId(encounterId)
-                        .orElseThrow(
-                                () -> new MedicalRecordNotFoundException(encounterId)
-                        );
+        UUID recordId = findRecord(encounterId).getId();
 
-        MedicalRecord updated =
-                addTreatment.execute(
-                        medicalRecord.getId(),
-                        request.medicineId(),
-                        principal.getId(),
-                        request.dose(),
-                        request.doseUnit(),
-                        request.route(),
-                        request.frequency(),
-                        request.durationDays(),
-                        request.notes()
-                );
-
-        return ResponseEntity.ok(MedicalRecordResponse.from(updated));
+        return ok(medicalRecordService.addTreatment(
+                recordId,
+                request.medicineId(),
+                principal.getId(),
+                request.dose(),
+                request.doseUnit(),
+                request.route(),
+                request.frequency(),
+                request.durationDays(),
+                request.notes()
+        ));
     }
 
-    /*
-     * Adds an allergy to the medical record belonging to the encounter.
-     */
     @PostMapping("/allergies")
     public ResponseEntity<MedicalRecordResponse> addAllergy(
             @PathVariable UUID encounterId,
             @RequestParam String allergen,
             @RequestParam String reaction
     ) {
-        MedicalRecord medicalRecord =
-                getMedicalRecordService
-                        .getByEncounterId(encounterId)
-                        .orElseThrow(
-                                () -> new MedicalRecordNotFoundException(encounterId)
-                        );
-
-        MedicalRecord updated =
-                addAllergy.execute(
-                        medicalRecord.getId(),
-                        allergen,
-                        reaction
-                );
-
-        return ResponseEntity.ok(MedicalRecordResponse.from(updated));
+        UUID recordId = findRecord(encounterId).getId();
+        return ok(medicalRecordService.addAllergy(recordId, allergen, reaction));
     }
 
+    private MedicalRecord findRecord(UUID encounterId) {
+        return medicalRecordService.getByEncounterId(encounterId)
+                .orElseThrow(() -> new MedicalRecordNotFoundException(encounterId));
+    }
+
+    private ResponseEntity<MedicalRecordResponse> ok(MedicalRecord medicalRecord) {
+        return ResponseEntity.ok(MedicalRecordResponse.from(medicalRecord));
+    }
 }
