@@ -1,8 +1,7 @@
 package com.matibabu.backend.api.department;
 
-import com.matibabu.backend.application.department.CreateDepartmentService;
-import com.matibabu.backend.application.department.DeactivateDepartmentService;
-import com.matibabu.backend.application.department.ListDepartmentService;
+import com.matibabu.backend.application.department.DepartmentService;
+import com.matibabu.backend.domain.department.Department;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -14,25 +13,17 @@ import java.util.UUID;
 @RequestMapping("/api/departments")
 public class DepartmentController {
 
-    private final CreateDepartmentService createDepartmentService;
-    private final ListDepartmentService listDepartmentService;
-    private final DeactivateDepartmentService deactivateDepartmentService;
+    private final DepartmentService departmentService;
 
-    public DepartmentController(
-            CreateDepartmentService createDepartmentService,
-            ListDepartmentService listDepartmentService,
-            DeactivateDepartmentService deactivateDepartmentService
-    ) {
-        this.createDepartmentService = createDepartmentService;
-        this.listDepartmentService = listDepartmentService;
-        this.deactivateDepartmentService = deactivateDepartmentService;
+    public DepartmentController(DepartmentService departmentService) {
+        this.departmentService = departmentService;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public DepartmentResponse create(@Valid @RequestBody CreateDepartmentRequest request) {
         return DepartmentResponse.from(
-                createDepartmentService.create(
+                departmentService.create(
                         request.facilityId(),
                         request.code(),
                         request.name()
@@ -42,7 +33,7 @@ public class DepartmentController {
 
     @GetMapping("/{id}")
     public DepartmentResponse getById(@PathVariable UUID id) {
-        return DepartmentResponse.from(listDepartmentService.getById(id));
+        return DepartmentResponse.from(departmentService.getById(id));
     }
 
     @GetMapping
@@ -50,9 +41,9 @@ public class DepartmentController {
             @RequestParam UUID facilityId,
             @RequestParam(defaultValue = "false") boolean activeOnly
     ) {
-        List<com.matibabu.backend.domain.department.Department> departments = activeOnly
-                ? listDepartmentService.findAllActive(facilityId)
-                : listDepartmentService.findByFacilityId(facilityId);
+        List<Department> departments = activeOnly
+                ? departmentService.findAllActive(facilityId)
+                : departmentService.findByFacilityId(facilityId);
 
         return departments.stream()
                 .map(DepartmentResponse::from)
@@ -61,6 +52,6 @@ public class DepartmentController {
 
     @PostMapping("/{id}/deactivate")
     public DepartmentResponse deactivate(@PathVariable UUID id) {
-        return DepartmentResponse.from(deactivateDepartmentService.deactivate(id));
+        return DepartmentResponse.from(departmentService.deactivate(id));
     }
 }
