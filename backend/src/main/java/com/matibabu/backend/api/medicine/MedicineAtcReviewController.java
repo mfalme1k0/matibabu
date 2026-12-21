@@ -1,7 +1,6 @@
 package com.matibabu.backend.api.medicine;
 
-import com.matibabu.backend.application.medicine.ListUnresolvedAtcMappingsService;
-import com.matibabu.backend.application.medicine.ResolveAtcMappingService;
+import com.matibabu.backend.application.medicine.MedicineService;
 import com.matibabu.backend.security.CustomUserDetails;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,25 +14,19 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.UUID;
 
-
 @RestController
 @RequestMapping("/api/admin/medicines")
 public class MedicineAtcReviewController {
 
-    private final ListUnresolvedAtcMappingsService listUnresolvedAtcMappingsService;
-    private final ResolveAtcMappingService resolveAtcMappingService;
+    private final MedicineService medicineService;
 
-    public MedicineAtcReviewController(
-            ListUnresolvedAtcMappingsService listUnresolvedAtcMappingsService,
-            ResolveAtcMappingService resolveAtcMappingService
-    ) {
-        this.listUnresolvedAtcMappingsService = listUnresolvedAtcMappingsService;
-        this.resolveAtcMappingService = resolveAtcMappingService;
+    public MedicineAtcReviewController(MedicineService medicineService) {
+        this.medicineService = medicineService;
     }
 
     @GetMapping("/needs-review")
     public List<MedicineResponse> needsReview() {
-        return listUnresolvedAtcMappingsService.list().stream()
+        return medicineService.listUnresolvedAtcMappings().stream()
                 .map(MedicineResponse::from)
                 .toList();
     }
@@ -46,20 +39,16 @@ public class MedicineAtcReviewController {
     ) {
         UUID reviewerId = principal.getId();
 
-        var medicine = switch (request.action()) {
+        return switch (request.action()) {
             case CONFIRM -> {
                 if (request.atcCode() == null || request.atcCode().isBlank()) {
-                    yield null;
+                    yield ResponseEntity.badRequest().build();
                 }
-                yield resolveAtcMappingService.confirm(id, request.atcCode(), reviewerId);
+                yield ResponseEntity.ok(MedicineResponse.from(
+                        medicineService.confirm(id, request.atcCode(), reviewerId)));
             }
-            case MARK_UNMAPPED -> resolveAtcMappingService.markUnmapped(id, reviewerId);
+            case MARK_UNMAPPED -> ResponseEntity.ok(MedicineResponse.from(
+                    medicineService.markUnmapped(id, reviewerId)));
         };
-
-        if (medicine == null) {
-            return ResponseEntity.badRequest().build();
-        }
-
-        return ResponseEntity.ok(MedicineResponse.from(medicine));
     }
 }

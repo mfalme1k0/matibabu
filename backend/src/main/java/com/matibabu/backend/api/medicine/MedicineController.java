@@ -1,7 +1,6 @@
 package com.matibabu.backend.api.medicine;
 
-import com.matibabu.backend.application.medicine.GetMedicineService;
-import com.matibabu.backend.application.medicine.ListMedicinesService;
+import com.matibabu.backend.application.medicine.MedicineService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,28 +14,23 @@ import java.util.UUID;
 @RequestMapping("/api/medicines")
 public class MedicineController {
 
-    private final ListMedicinesService listMedicinesService;
-    private final GetMedicineService getMedicineService;
+    private final MedicineService medicineService;
 
-    public MedicineController(
-            ListMedicinesService listMedicinesService,
-            GetMedicineService getMedicineService
-    ) {
-        this.listMedicinesService = listMedicinesService;
-        this.getMedicineService = getMedicineService;
+    public MedicineController(MedicineService medicineService) {
+        this.medicineService = medicineService;
     }
 
     @GetMapping
     public List<MedicineResponse> search(
             @RequestParam(required = false) String query
     ) {
-        return listMedicinesService.search(query).stream()
+        return medicineService.search(query).stream()
                 .map(MedicineResponse::from)
                 .toList();
     }
 
     @GetMapping("/{id}")
     public MedicineResponse getById(@PathVariable UUID id) {
-        return MedicineResponse.from(getMedicineService.getById(id));
+        return MedicineResponse.from(medicineService.getById(id));
     }
 }
