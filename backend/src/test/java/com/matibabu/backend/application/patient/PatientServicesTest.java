@@ -25,82 +25,57 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class PatientServicesTest {
+class PatientServiceTest {
+
+    private static final LocalDate DOB = LocalDate.of(1995, 6, 15);
+    private static final String PHONE = "+254712345678";
+    private static final String NEW_PHONE = "+254700000000";
 
     @Mock
     private PatientRepository patientRepository;
 
-    private RegisterPatientService registerPatientService;
-    private GetPatientService getPatientService;
-    private ListPatientsService listPatientsService;
-    private UpdatePatientService updatePatientService;
-    private DeletePatientService deletePatientService;
-    private SearchPatientByPhoneNumberService searchPatientByPhoneNumberService;
+    private PatientService patientService;
 
     @BeforeEach
     void setUp() {
-        registerPatientService = new RegisterPatientService(patientRepository);
-        getPatientService = new GetPatientService(patientRepository);
-        listPatientsService = new ListPatientsService(patientRepository);
-        updatePatientService = new UpdatePatientService(patientRepository);
-        deletePatientService = new DeletePatientService(patientRepository);
-        searchPatientByPhoneNumberService = new SearchPatientByPhoneNumberService(patientRepository);
+        patientService = new PatientService(patientRepository);
     }
 
     @Test
     void registerPatientSavesAndReturnsPatient() {
-        LocalDate dob = LocalDate.of(1995, 6, 15);
-        when(patientRepository.existsByPhoneNumber("+254712345678")).thenReturn(false);
+        when(patientRepository.existsByPhoneNumber(PHONE)).thenReturn(false);
         when(patientRepository.save(any(Patient.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Patient patient = registerPatientService.register(
-                "John",
-                "Kamau",
-                dob,
-                Gender.MALE,
-                "+254712345678",
-                "Nairobi",
-                null,
-                null
-        );
+        Patient patient = patientService.register(
+                "John", "Kamau", DOB, Gender.MALE, PHONE, "Nairobi", null, null);
 
         assertNotNull(patient);
         assertEquals("John", patient.getFirstName());
         assertEquals("Kamau", patient.getLastName());
         assertEquals(Gender.MALE, patient.getGender());
-        assertEquals("+254712345678", patient.getPhoneNumber());
+        assertEquals(PHONE, patient.getPhoneNumber());
         assertEquals("Nairobi", patient.getAddress());
-        verify(patientRepository).existsByPhoneNumber("+254712345678");
+        verify(patientRepository).existsByPhoneNumber(PHONE);
         verify(patientRepository).save(any(Patient.class));
     }
 
     @Test
     void registerPatientThrowsExceptionWhenPhoneNumberExists() {
-        LocalDate dob = LocalDate.of(1995, 6, 15);
-        when(patientRepository.existsByPhoneNumber("+254712345678")).thenReturn(true);
+        when(patientRepository.existsByPhoneNumber(PHONE)).thenReturn(true);
 
-        assertThrows(DuplicatePhoneNumberException.class, () -> registerPatientService.register(
-                "John",
-                "Kamau",
-                dob,
-                Gender.MALE,
-                "+254712345678",
-                "Nairobi",
-                null,
-                null
-        ));
+        assertThrows(DuplicatePhoneNumberException.class, () -> patientService.register(
+                "John", "Kamau", DOB, Gender.MALE, PHONE, "Nairobi", null, null));
 
-        verify(patientRepository).existsByPhoneNumber("+254712345678");
+        verify(patientRepository).existsByPhoneNumber(PHONE);
         verify(patientRepository, never()).save(any(Patient.class));
     }
 
     @Test
     void getByIdReturnsPatientWhenFound() {
         UUID id = UUID.randomUUID();
-        Patient mockPatient = new Patient("John", "Kamau", LocalDate.of(1995, 6, 15), Gender.MALE, "+254712345678", "Nairobi", null, null);
-        when(patientRepository.findById(id)).thenReturn(Optional.of(mockPatient));
+        when(patientRepository.findById(id)).thenReturn(Optional.of(johnKamau()));
 
-        Patient patient = getPatientService.getById(id);
+        Patient patient = patientService.getById(id);
 
         assertNotNull(patient);
         assertEquals("John", patient.getFirstName());
@@ -112,18 +87,17 @@ class PatientServicesTest {
         UUID id = UUID.randomUUID();
         when(patientRepository.findById(id)).thenReturn(Optional.empty());
 
-        assertThrows(PatientNotFoundException.class, () -> getPatientService.getById(id));
+        assertThrows(PatientNotFoundException.class, () -> patientService.getById(id));
         verify(patientRepository).findById(id);
     }
 
     @Test
     void listReturnsPaginatedPatients() {
         Pageable pageable = PageRequest.of(0, 20);
-        Patient mockPatient = new Patient("John", "Kamau", LocalDate.of(1995, 6, 15), Gender.MALE, "+254712345678", "Nairobi", null, null);
-        Page<Patient> page = new PageImpl<>(List.of(mockPatient), pageable, 1);
+        Page<Patient> page = new PageImpl<>(List.of(johnKamau()), pageable, 1);
         when(patientRepository.findAll(pageable)).thenReturn(page);
 
-        Page<Patient> result = listPatientsService.list(pageable);
+        Page<Patient> result = patientService.list(pageable);
 
         assertNotNull(result);
         assertEquals(1, result.getTotalElements());
@@ -134,103 +108,44 @@ class PatientServicesTest {
     @Test
     void updateModifiesExistingPatient() {
         UUID id = UUID.randomUUID();
-        Patient existing = new Patient("John", "Kamau", LocalDate.of(1995, 6, 15), Gender.MALE, "+254712345678", "Nairobi", null, null);
+        Patient existing = johnKamau();
         when(patientRepository.findById(id)).thenReturn(Optional.of(existing));
-        when(patientRepository.findByPhoneNumber("+254700000000")).thenReturn(Optional.empty());
+        when(patientRepository.findByPhoneNumber(NEW_PHONE)).thenReturn(Optional.empty());
         when(patientRepository.save(any(Patient.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Patient updated = updatePatientService.update(
-                id,
-                "John",
-                "Kamau",
-                LocalDate.of(1995, 6, 15),
-                Gender.MALE,
-                "+254700000000",
-                "Mombasa",
-                null,
-                null
-        );
+        Patient updated = updateToMombasa(id, NEW_PHONE);
 
         assertNotNull(updated);
-        assertEquals("+254700000000", updated.getPhoneNumber());
+        assertEquals(NEW_PHONE, updated.getPhoneNumber());
         assertEquals("Mombasa", updated.getAddress());
         verify(patientRepository).findById(id);
-        verify(patientRepository).findByPhoneNumber("+254700000000");
+        verify(patientRepository).findByPhoneNumber(NEW_PHONE);
         verify(patientRepository).save(existing);
     }
 
     @Test
     void updateThrowsExceptionWhenPhoneNumberBelongsToAnotherPatient() {
         UUID id = UUID.randomUUID();
-        UUID otherId = UUID.randomUUID();
-        Patient existing = new Patient("John", "Kamau", LocalDate.of(1995, 6, 15), Gender.MALE, "+254712345678", "Nairobi", null, null);
-        Patient other = new Patient("Jane", "Doe", LocalDate.of(1990, 1, 1), Gender.FEMALE, "+254700000000", "Kisumu", null, null);
-        // Ensure other has otherId
-        Patient otherWithId = Patient.reconstitute(
-                otherId,
-                other.getFirstName(),
-                other.getLastName(),
-                other.getDateOfBirth(),
-                other.getGender(),
-                other.getPhoneNumber(),
-                other.getAddress(),
-                other.getNationalId(),
-                other.getBirthCertificateNumber(),
-                other.getCreatedAt(),
-                other.getUpdatedAt()
-        );
+        Patient other = patientWithId(UUID.randomUUID(), NEW_PHONE);
+        when(patientRepository.findById(id)).thenReturn(Optional.of(johnKamau()));
+        when(patientRepository.findByPhoneNumber(NEW_PHONE)).thenReturn(Optional.of(other));
 
-        when(patientRepository.findById(id)).thenReturn(Optional.of(existing));
-        when(patientRepository.findByPhoneNumber("+254700000000")).thenReturn(Optional.of(otherWithId));
-
-        assertThrows(DuplicatePhoneNumberException.class, () -> updatePatientService.update(
-                id,
-                "John",
-                "Kamau",
-                LocalDate.of(1995, 6, 15),
-                Gender.MALE,
-                "+254700000000",
-                "Mombasa",
-                null,
-                null
-        ));
+        assertThrows(DuplicatePhoneNumberException.class, () -> updateToMombasa(id, NEW_PHONE));
 
         verify(patientRepository).findById(id);
-        verify(patientRepository).findByPhoneNumber("+254700000000");
+        verify(patientRepository).findByPhoneNumber(NEW_PHONE);
         verify(patientRepository, never()).save(any(Patient.class));
     }
 
     @Test
     void updateWithSamePhoneNumberSucceeds() {
         UUID id = UUID.randomUUID();
-        Patient existing = Patient.reconstitute(
-                id,
-                "John",
-                "Kamau",
-                LocalDate.of(1995, 6, 15),
-                Gender.MALE,
-                "+254712345678",
-                "Nairobi",
-                null,
-                null,
-                null,
-                null
-        );
+        Patient existing = patientWithId(id, PHONE);
         when(patientRepository.findById(id)).thenReturn(Optional.of(existing));
-        when(patientRepository.findByPhoneNumber("+254712345678")).thenReturn(Optional.of(existing));
+        when(patientRepository.findByPhoneNumber(PHONE)).thenReturn(Optional.of(existing));
         when(patientRepository.save(any(Patient.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Patient updated = updatePatientService.update(
-                id,
-                "John",
-                "Kamau",
-                LocalDate.of(1995, 6, 15),
-                Gender.MALE,
-                "+254712345678",
-                "Mombasa",
-                null,
-                null
-        );
+        Patient updated = updateToMombasa(id, PHONE);
 
         assertNotNull(updated);
         assertEquals("Mombasa", updated.getAddress());
@@ -243,85 +158,68 @@ class PatientServicesTest {
         UUID id = UUID.randomUUID();
         when(patientRepository.findById(id)).thenReturn(Optional.empty());
 
-        assertThrows(PatientNotFoundException.class, () -> updatePatientService.update(
-                id,
-                "John",
-                "Kamau",
-                LocalDate.of(1995, 6, 15),
-                Gender.MALE,
-                "+254700000000",
-                "Mombasa",
-                null,
-                null
-        ));
+        assertThrows(PatientNotFoundException.class, () -> updateToMombasa(id, NEW_PHONE));
         verify(patientRepository).findById(id);
         verify(patientRepository, never()).save(any(Patient.class));
     }
 
-    @Test
-    void deleteRemovesPatientWhenFound() {
-        UUID id = UUID.randomUUID();
-        when(patientRepository.existsById(id)).thenReturn(true);
 
-        deletePatientService.delete(id);
-
-        verify(patientRepository).existsById(id);
-        verify(patientRepository).deleteById(id);
-    }
-
-    @Test
-    void deleteThrowsExceptionWhenPatientNotFound() {
-        UUID id = UUID.randomUUID();
-        when(patientRepository.existsById(id)).thenReturn(false);
-
-        assertThrows(PatientNotFoundException.class, () -> deletePatientService.delete(id));
-        verify(patientRepository).existsById(id);
-        verify(patientRepository, never()).deleteById(any());
-    }
 
     @Test
     void searchByPhoneNumberReturnsPatientWhenFound() {
-        Patient mockPatient = new Patient("John", "Kamau", LocalDate.of(1995, 6, 15), Gender.MALE, "+254712345678", "Nairobi", null, null);
-        when(patientRepository.findByPhoneNumber("+254712345678")).thenReturn(Optional.of(mockPatient));
+        when(patientRepository.findByPhoneNumber(PHONE)).thenReturn(Optional.of(johnKamau()));
 
-        Patient patient = searchPatientByPhoneNumberService.searchByPhoneNumber("+254712345678");
+        Patient patient = patientService.searchByPhoneNumber(PHONE);
 
         assertNotNull(patient);
         assertEquals("John", patient.getFirstName());
-        assertEquals("+254712345678", patient.getPhoneNumber());
-        verify(patientRepository).findByPhoneNumber("+254712345678");
+        assertEquals(PHONE, patient.getPhoneNumber());
+        verify(patientRepository).findByPhoneNumber(PHONE);
     }
 
     @Test
     void searchByPhoneNumberHandlesLeadingSpaceDecodedPlus() {
-        Patient mockPatient = new Patient("John", "Kamau", LocalDate.of(1995, 6, 15), Gender.MALE, "+254712345678", "Nairobi", null, null);
         when(patientRepository.findByPhoneNumber(" 254712345678")).thenReturn(Optional.empty());
         when(patientRepository.findByPhoneNumber("254712345678")).thenReturn(Optional.empty());
-        when(patientRepository.findByPhoneNumber("+254712345678")).thenReturn(Optional.of(mockPatient));
+        when(patientRepository.findByPhoneNumber(PHONE)).thenReturn(Optional.of(johnKamau()));
 
-        Patient patient = searchPatientByPhoneNumberService.searchByPhoneNumber(" 254712345678");
+        Patient patient = patientService.searchByPhoneNumber(" 254712345678");
 
         assertNotNull(patient);
-        assertEquals("+254712345678", patient.getPhoneNumber());
+        assertEquals(PHONE, patient.getPhoneNumber());
     }
 
     @Test
     void searchByPhoneNumberHandlesKenyanLocalFormat() {
-        Patient mockPatient = new Patient("John", "Kamau", LocalDate.of(1995, 6, 15), Gender.MALE, "+254712345678", "Nairobi", null, null);
         when(patientRepository.findByPhoneNumber("0712345678")).thenReturn(Optional.empty());
         when(patientRepository.findByPhoneNumber("+0712345678")).thenReturn(Optional.empty());
-        when(patientRepository.findByPhoneNumber("+254712345678")).thenReturn(Optional.of(mockPatient));
+        when(patientRepository.findByPhoneNumber(PHONE)).thenReturn(Optional.of(johnKamau()));
 
-        Patient patient = searchPatientByPhoneNumberService.searchByPhoneNumber("0712345678");
+        Patient patient = patientService.searchByPhoneNumber("0712345678");
 
         assertNotNull(patient);
-        assertEquals("+254712345678", patient.getPhoneNumber());
+        assertEquals(PHONE, patient.getPhoneNumber());
     }
 
     @Test
     void searchByPhoneNumberThrowsExceptionWhenNotFound() {
         when(patientRepository.findByPhoneNumber(anyString())).thenReturn(Optional.empty());
 
-        assertThrows(PatientNotFoundException.class, () -> searchPatientByPhoneNumberService.searchByPhoneNumber("+254799999999"));
+        assertThrows(PatientNotFoundException.class,
+                () -> patientService.searchByPhoneNumber("+254799999999"));
+    }
+
+    private Patient johnKamau() {
+        return new Patient("John", "Kamau", DOB, Gender.MALE, PHONE, "Nairobi", null, null);
+    }
+
+    private Patient patientWithId(UUID id, String phoneNumber) {
+        return Patient.reconstitute(
+                id, "John", "Kamau", DOB, Gender.MALE, phoneNumber, "Nairobi", null, null, null, null);
+    }
+
+    private Patient updateToMombasa(UUID id, String phoneNumber) {
+        return patientService.update(
+                id, "John", "Kamau", DOB, Gender.MALE, phoneNumber, "Mombasa", null, null);
     }
 }

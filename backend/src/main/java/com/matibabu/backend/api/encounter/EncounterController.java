@@ -1,9 +1,6 @@
 package com.matibabu.backend.api.encounter;
 
-import com.matibabu.backend.application.encounter.CancelEncounterService;
-import com.matibabu.backend.application.encounter.DischargeEncounterService;
-import com.matibabu.backend.application.encounter.GetEncounterService;
-import com.matibabu.backend.application.encounter.StartEncounterService;
+import com.matibabu.backend.application.encounter.EncounterService;
 import com.matibabu.backend.security.CustomUserDetails;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -17,28 +14,15 @@ import java.util.UUID;
 @RequestMapping("/api/encounters")
 public class EncounterController {
 
-    private final StartEncounterService startEncounterService;
-    private final GetEncounterService getEncounterService;
-    private final DischargeEncounterService dischargeEncounterService;
-    private final CancelEncounterService cancelEncounterService;
+    private final EncounterService encounterService;
 
-    public EncounterController(
-            StartEncounterService startEncounterService,
-            GetEncounterService getEncounterService,
-            DischargeEncounterService dischargeEncounterService,
-            CancelEncounterService cancelEncounterService
-    ) {
-        this.startEncounterService = startEncounterService;
-        this.getEncounterService = getEncounterService;
-        this.dischargeEncounterService = dischargeEncounterService;
-        this.cancelEncounterService = cancelEncounterService;
+    public EncounterController(EncounterService encounterService) {
+        this.encounterService = encounterService;
     }
 
     @GetMapping("/{id}")
     public EncounterResponse getById(@PathVariable UUID id) {
-        return EncounterResponse.from(
-                getEncounterService.getById(id)
-        );
+        return findResponse(id);
     }
 
     @PostMapping
@@ -48,7 +32,7 @@ public class EncounterController {
             @AuthenticationPrincipal CustomUserDetails principal
     ) {
         return EncounterResponse.from(
-                startEncounterService.start(
+                encounterService.start(
                         request.patientId(),
                         principal.getId(),
                         request.departmentId(),
@@ -59,28 +43,17 @@ public class EncounterController {
 
     @PostMapping("/{id}/discharge")
     public EncounterResponse discharge(@PathVariable UUID id) {
-
-        dischargeEncounterService.discharge(
-                id,
-                Instant.now()
-        );
-
-        return EncounterResponse.from(
-                getEncounterService.getById(id)
-        );
+        encounterService.discharge(id, Instant.now());
+        return findResponse(id);
     }
 
     @PostMapping("/{id}/cancel")
     public EncounterResponse cancel(@PathVariable UUID id) {
+        encounterService.cancel(id, Instant.now());
+        return findResponse(id);
+    }
 
-        cancelEncounterService.cancel(
-                id,
-                Instant.now()
-        );
-
-        return EncounterResponse.from(
-                getEncounterService.getById(id)
-        );
+    private EncounterResponse findResponse(UUID id) {
+        return EncounterResponse.from(encounterService.getById(id));
     }
 }
-
