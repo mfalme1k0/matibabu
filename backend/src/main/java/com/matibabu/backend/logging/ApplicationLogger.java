@@ -20,14 +20,14 @@ public class ApplicationLogger {
                 .log(event.getMessage());
     }
 
-    public void logEvent(AppEvent event, Map<String, ?> context) {
+    public void logEvent(AppEvent event, LogContext context) {
         Objects.requireNonNull(event, "Event cannot be null");
         Objects.requireNonNull(context, "Context cannot be null");
 
         var logBuilder = LOGGER.atInfo()
                 .addKeyValue("event", event.getEventName());
 
-        for (Map.Entry<String, ?> entry : context.entrySet()) {
+        for (Map.Entry<String, String> entry : context.getValues().entrySet()) {
             logBuilder = logBuilder.addKeyValue(
                     "context." + entry.getKey(),
                     entry.getValue()
@@ -45,14 +45,14 @@ public class ApplicationLogger {
                 .log(event.getMessage());
     }
 
-    public void logFailure(AppEvent event, Map<String, ?> context) {
+    public void logFailure(AppEvent event, LogContext context) {
         Objects.requireNonNull(event, "Event cannot be null");
         Objects.requireNonNull(context, "Context cannot be null");
 
         var logBuilder = LOGGER.atError()
                 .addKeyValue("event", event.getEventName());
 
-        for (Map.Entry<String, ?> entry : context.entrySet()) {
+        for (Map.Entry<String, String> entry : context.getValues().entrySet()) {
             logBuilder = logBuilder.addKeyValue(
                     "context." + entry.getKey(),
                     entry.getValue()
