@@ -1,8 +1,9 @@
 package com.matibabu.backend.security;
 
+import com.matibabu.backend.logging.ApplicationLogger;
+import com.matibabu.backend.logging.LogLevel;
+import com.matibabu.backend.logging.events.LoginEvent;
 import jakarta.servlet.http.HttpServletResponse;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,7 +23,11 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 )
 public class SecurityConfig {
 
-    private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
+    private final ApplicationLogger applicationLogger;
+
+    public SecurityConfig(ApplicationLogger applicationLogger) {
+        this.applicationLogger = applicationLogger;
+    }
 
     // URLs that don't require login
     private static final String[] PUBLIC_ENDPOINTS = {
@@ -69,18 +74,35 @@ public class SecurityConfig {
                         .usernameParameter("email")
                         .passwordParameter("password")
                         .successHandler((request, response, authentication) -> {
-                            log.info("Login succeeded for {}", authentication.getName());
+                            applicationLogger.log(
+                                    LoginEvent.LOGIN_SUCCESS,
+                                    LogLevel.INFO
+                            );
+
                             response.setStatus(HttpServletResponse.SC_OK);
                         })
                         .failureHandler((request, response, exception) -> {
-                            log.warn("Login failed: {}", exception.getMessage());
+                            applicationLogger.log(
+                                    LoginEvent.LOGIN_FAILED,
+                                    LogLevel.WARN
+                            );
+
                             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                        }))
+                        })
+                )
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(logout -> logout
                         .logoutUrl("/logout")
                         .invalidateHttpSession(true)
                         .deleteCookies("JSESSIONID")
+                        .logoutSuccessHandler((request, response, authentication) -> {
+                            applicationLogger.log(
+                                    LoginEvent.LOGOUT_SUCCESS,
+                                    LogLevel.INFO
+                            );
+
+                            response.setStatus(HttpServletResponse.SC_OK);
+                        })
                 )
                 .sessionManagement(session -> session
                         .maximumSessions(1)

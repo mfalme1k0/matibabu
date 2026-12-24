@@ -3,6 +3,9 @@
 
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
 
+    <property name="LOG_FILE"
+              value="${LOG_FILE:-${LOG_PATH:-logs}/matibabu.log}"/>
+
     <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
 
     <property name="FILE_LOG_STRUCTURED_FORMAT" value="logstash"/>

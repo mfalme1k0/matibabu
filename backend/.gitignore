@@ -39,6 +39,7 @@ build/
 
 # Application logs
 /logs/
+logs/
 
 # Database / SQLite local databases
 matibabu-local.db
