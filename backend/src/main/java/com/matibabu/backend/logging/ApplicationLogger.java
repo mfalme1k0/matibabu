@@ -12,51 +12,34 @@ public class ApplicationLogger {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ApplicationLogger.class);
 
-    public void logEvent(AppEvent event) {
+    public void log(AppEvent event, LogLevel level) {
         Objects.requireNonNull(event, "Event cannot be null");
+        Objects.requireNonNull(level, "Log level cannot be null");
 
-        LOGGER.atInfo()
-                .addKeyValue("event", event.getEventName())
-                .log(event.getMessage());
+        log(event, level, null);
     }
 
-    public void logEvent(AppEvent event, LogContext context) {
+    public void log(AppEvent event, LogLevel level, LogContext context) {
         Objects.requireNonNull(event, "Event cannot be null");
-        Objects.requireNonNull(context, "Context cannot be null");
+        Objects.requireNonNull(level, "Log level cannot be null");
 
-        var logBuilder = LOGGER.atInfo()
-                .addKeyValue("event", event.getEventName());
+        var logBuilder = switch (level) {
+            case TRACE -> LOGGER.atTrace();
+            case DEBUG -> LOGGER.atDebug();
+            case INFO -> LOGGER.atInfo();
+            case WARN -> LOGGER.atWarn();
+            case ERROR -> LOGGER.atError();
+        };
 
-        for (Map.Entry<String, String> entry : context.getValues().entrySet()) {
-            logBuilder = logBuilder.addKeyValue(
-                    "context." + entry.getKey(),
-                    entry.getValue()
-            );
-        }
+        logBuilder = logBuilder.addKeyValue("event", event.getEventName());
 
-        logBuilder.log(event.getMessage());
-    }
-
-    public void logFailure(AppEvent event) {
-        Objects.requireNonNull(event, "Event cannot be null");
-
-        LOGGER.atError()
-                .addKeyValue("event", event.getEventName())
-                .log(event.getMessage());
-    }
-
-    public void logFailure(AppEvent event, LogContext context) {
-        Objects.requireNonNull(event, "Event cannot be null");
-        Objects.requireNonNull(context, "Context cannot be null");
-
-        var logBuilder = LOGGER.atError()
-                .addKeyValue("event", event.getEventName());
-
-        for (Map.Entry<String, String> entry : context.getValues().entrySet()) {
-            logBuilder = logBuilder.addKeyValue(
-                    "context." + entry.getKey(),
-                    entry.getValue()
-            );
+        if (context != null) {
+            for (Map.Entry<String, String> entry : context.getValues().entrySet()) {
+                logBuilder = logBuilder.addKeyValue(
+                        "context." + entry.getKey(),
+                        entry.getValue()
+                );
+            }
         }
 
         logBuilder.log(event.getMessage());
