@@ -1,6 +1,7 @@
 package com.matibabu.backend.security;
 
 import com.matibabu.backend.config.CorsConfig;
+import com.matibabu.backend.logging.ApplicationLogger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,6 +53,9 @@ class SecurityConfigTest {
 
     @MockitoBean
     private UserDetailsService userDetailsService;
+
+    @MockitoBean
+    private ApplicationLogger applicationLogger;
 
     @BeforeEach
     void setUp() {
@@ -275,7 +279,7 @@ class SecurityConfigTest {
                         .session(session)
                         .with(user(EMAIL).roles("USER"))
                         .with(csrf()))
-                .andExpect(status().is3xxRedirection());
+                .andExpect(status().isOk());
 
         assertTrue(session.isInvalid());
     }

@@ -371,7 +371,7 @@ class JdbcSessionPersistenceTest {
         mockMvc.perform(post("/logout")
                         .cookie(sessionCookie)
                         .with(csrf()))
-                .andExpect(status().is3xxRedirection());
+                .andExpect(status().isOk());
 
         // Confirm that the session was deleted from the database.
         Integer sessionCountAfterLogout = jdbcTemplate.queryForObject(

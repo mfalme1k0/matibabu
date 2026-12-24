@@ -28,3 +28,6 @@ Thumbs.db
 *.sqlite3
 matibabu-local.db
 backend/matibabu-local.db
+
+# Application logs
+/logs/
