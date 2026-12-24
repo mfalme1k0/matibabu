@@ -6,19 +6,19 @@ public enum LoginEvent implements AppEvent {
 
     LOGIN_SUCCESS(
             "authentication.login.success",
-            "User logged in successfully"
+            "Clinician logged in successfully"
     ),
     LOGIN_FAILED(
             "authentication.login.failed",
-            "User login failed"
+            "Clinician login failed"
     ),
     LOGOUT_SUCCESS(
             "authentication.logout.success",
-            "User logged out successfully"
+            "Clinician logged out successfully"
     ),
     LOGOUT_FAILED(
             "authentication.logout.failed",
-            "User logout failed"
+            "Clinician logout failed"
     );
 
     private final String eventName;

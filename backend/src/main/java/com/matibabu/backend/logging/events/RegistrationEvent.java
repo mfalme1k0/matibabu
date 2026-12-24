@@ -6,11 +6,11 @@ public enum RegistrationEvent implements AppEvent {
 
     REGISTRATION_SUCCESS(
             "authentication.registration.success",
-            "User registration success"
+            "Clinician registration success"
     ),
     REGISTRATION_FAILED(
             "authentication.registration.failed",
-            "User registration failed"
+            "Clinician registration failed"
     );
 
     private final String eventName;
