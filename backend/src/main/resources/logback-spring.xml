@@ -5,6 +5,8 @@
 
     <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
 
+    <property name="FILE_LOG_STRUCTURED_FORMAT" value="logstash"/>
+
     <include resource="org/springframework/boot/logging/logback/structured-file-appender.xml"/>
 
     <root level="INFO">
